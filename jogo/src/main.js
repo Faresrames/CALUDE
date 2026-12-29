@@ -172,8 +172,8 @@ function quadro(agora) {
   if (G.manual) return;
   const limite = 1000 / G.cfg.fps;
   if (agora - ultimo < limite - 2) return;
-  const dt = Math.min(0.05, (agora - (ultimo || agora)) / 1000); ultimo = agora;
-  quadros++; tFps += dt;
+  const real = Math.min(2, (agora - (ultimo || agora)) / 1000), dt = Math.min(0.05, real); ultimo = agora;
+  quadros++; tFps += real; // o FPS usa o tempo real, mesmo quando o quadro demora muito
   if (tFps >= 0.5) {
     fpsReal = Math.round(quadros / tFps); quadros = 0;
     // qualidade automática: abaixo de 45 FPS por 10 s, baixa um degrau
