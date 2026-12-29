@@ -1,0 +1,13 @@
+arquivo,nome do asset,uso no jogo,licença,url original,url baixada (espelho CC0)
+src/assets/areia_c.jpg + areia_n.jpg,Ground080 (ambientCG),areia ondulada,CC0 1.0,https://ambientcg.com/view?id=Ground080,https://github.com/zuujis-cc0/ambientcg-materials-ground-4/tree/main/Ground080
+src/assets/cascalho_c.jpg + cascalho_n.jpg,Ground054 (ambientCG),areia grossa e chão da praça,CC0 1.0,https://ambientcg.com/view?id=Ground054,https://github.com/zuujis-cc0/ambientcg-materials-ground-3/tree/main/Ground054
+src/assets/rocha_c.jpg + rocha_n.jpg,Rock029 (ambientCG),rochas,CC0 1.0,https://ambientcg.com/view?id=Rock029,https://github.com/zuujis-cc0/ambientcg-materials-rock-2/tree/main/Rock029
+src/assets/linho_c.jpg + linho_n.jpg,Fabric066 (ambientCG),capas e lenços,CC0 1.0,https://ambientcg.com/view?id=Fabric066,https://github.com/zuujis-cc0/ambientcg-materials-fabric-3/tree/main/Fabric066
+src/assets/lona_c.jpg + lona_n.jpg,Fabric061 (ambientCG),roupas,CC0 1.0,https://ambientcg.com/view?id=Fabric061,https://github.com/zuujis-cc0/ambientcg-materials-fabric-3/tree/main/Fabric061
+src/assets/couro_c.jpg + couro_n.jpg,Leather033A (ambientCG),couro e pele úmida do verme,CC0 1.0,https://ambientcg.com/view?id=Leather033A,https://github.com/zuujis-cc0/ambientcg-materials-leather-2/tree/main/Leather033A
+src/assets/metal_c.jpg + metal_n.jpg,Metal021 (ambientCG),metais,CC0 1.0,https://ambientcg.com/view?id=Metal021,https://github.com/zuujis-cc0/ambientcg-materials-metal/tree/main/Metal021
+src/assets/madeira_c.jpg + madeira_n.jpg,Planks023A (ambientCG),madeira,CC0 1.0,https://ambientcg.com/view?id=Planks023A,https://github.com/zuujis-cc0/ambientcg-materials-planks/tree/main/Planks023A
+src/assets/adobe_c.jpg + adobe_n.jpg,Clay Plaster (Poly Haven),paredes e peças foscas,CC0 1.0,https://polyhaven.com/a/clay_plaster,https://github.com/zuujis-cc0/polyhaven-textures-concrete/tree/main/clay_plaster
+src/assets/couraca_c.jpg + couraca_n.jpg,Rock Boulder Cracked (Poly Haven),placas do verme,CC0 1.0,https://polyhaven.com/a/rock_boulder_cracked,https://github.com/zuujis-cc0/polyhaven-textures-stone-3/tree/main/rock_boulder_cracked
+src/assets/corpo.bin + corpo.json,"MakeHuman base mesh, rig e targets",corpo dos personagens (reduzido a 9 mil triângulos),CC0 1.0 (LICENSE.ASSETS.md),https://github.com/makehumancommunity/makehuman,https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data
+(biblioteca),three.js 0.188,motor 3D e pós-processamento,MIT,https://github.com/mrdoob/three.js,https://registry.npmjs.org/three

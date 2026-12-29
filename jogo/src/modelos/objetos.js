@@ -3,37 +3,52 @@ import * as THREE from 'three';
 import { p, malha, montar, grupo, caixa, cil, esf, cone, toro, ico, MAT } from './comum.js';
 import { simboloConsorcio } from './personagens.js';
 import { rng, ruido } from '../util.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const listas = () => ({ fosco: [], faceta: [], metal: [], pano: [], brilho: [] });
-const feito = (L) => montar(new THREE.Group(), L);
+const listas = () => ({ fosco: [], faceta: [], metal: [], pano: [], brilho: [], madeira: [] });
+const MADEIRAS = [0x5e3d22, 0x4a3018, 0x6e4a2c, 0x4a3524].map((c) => new THREE.Color(c));
+const feito = (L) => {
+  // peças com cor de madeira usam a textura de tábuas
+  L.fosco = L.fosco.filter((g) => {
+    const c = g.attributes.color;
+    const m = MADEIRAS.some((k) => Math.abs(k.r - c.getX(0)) + Math.abs(k.g - c.getY(0)) + Math.abs(k.b - c.getZ(0)) < 0.004);
+    if (m) L.madeira.push(g);
+    return !m;
+  });
+  return montar(new THREE.Group(), L);
+};
 
-// Rocha facetada com topo achatado, faixas claras de escalada. Raio 1, altura 1 (escalar ao usar).
-export function geoRocha(semente) {
-  const r = rng(semente), lados = 13, niveis = 7;
+// Rocha erodida: estratos, sulcos verticais e topo irregular. Raio 1, altura 1 (escalar ao usar).
+const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+const sm = (t) => t * t * (3 - 2 * t);
+function r3(x, y, z) {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = sm(x - i), v = sm(y - j), w = sm(z - k);
+  const L = (a, b, t) => a + (b - a) * t;
+  return L(L(L(hash(i, j, k), hash(i + 1, j, k), u), L(hash(i, j + 1, k), hash(i + 1, j + 1, k), u), v), L(L(hash(i, j, k + 1), hash(i + 1, j, k + 1), u), L(hash(i, j + 1, k + 1), hash(i + 1, j + 1, k + 1), u), v), w) * 2 - 1;
+}
+export function geoRocha(semente, lados = 24, niveis = 13) {
   const g = new THREE.CylinderGeometry(1, 1, 1, lados, niveis);
   g.translate(0, 0.5, 0);
-  const pos = g.attributes.position, fat = Array.from({ length: lados }, () => 0.86 + r() * 0.3), cores = [];
-  const paleta = [0x8a6a52, 0x6e5340, 0xa3805f].map((c) => new THREE.Color(c));
+  const pos = g.attributes.position, cores = [];
+  const paleta = [0xc07a52, 0xa4623f, 0xd39a68, 0x8e5538].map((c) => new THREE.Color(c)), c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), rad = Math.hypot(x, z);
-    if (rad > 0.01) {
-      const a = Math.atan2(z, x), k = ((Math.round((a / (Math.PI * 2)) * lados) % lados) + lados) % lados;
-      const nivel = Math.round(y * niveis);
-      const f = fat[k] * (1.22 - y * 0.24 + ruido(k * 1.7 + semente, nivel * 1.3) * 0.13) / 1.17;
-      const topo = y > 0.99 ? 0.93 : 1;
-      pos.setXYZ(i, (x / rad) * f * topo, y, (z / rad) * f * topo);
-    }
+    let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const rad = Math.hypot(x, z), a = Math.atan2(z, x), cx = Math.cos(a), cz = Math.sin(a), s = semente * 7.3;
+    const estrato = r3(y * 9 + s, s, 0.5);
+    let f = 0.86 + r3(cx * 1.6 + s, y * 1.2, cz * 1.6) * 0.19 + r3(cx * 4 + s, y * 3, cz * 4) * 0.075 + r3(cx * 11, y * 9 + s, cz * 11) * 0.028;
+    f += estrato * 0.06 - Math.max(0, r3(cx * 5.5 + s, y * 0.6, cz * 5.5) - 0.35) * 0.22; // sulcos
+    f *= 1.14 - y * 0.2;
+    if (y > 0.9) f *= 1 - (y - 0.9) * 1.1;
+    if (rad > 0.01) { x = (x / rad) * f * rad; z = (z / rad) * f * rad; }
+    if (y > 0.999) y += r3(x * 3 + s, 0, z * 3) * 0.05 - 0.02;
+    pos.setXYZ(i, x, y, z);
+    c.copy(paleta[Math.floor((estrato * 0.5 + 0.5) * 3.99)]).lerp(paleta[0], 0.3).multiplyScalar(0.88 + y * 0.2 + r3(x * 6, y * 14, z * 6) * 0.08);
+    cores.push(c.r, c.g, c.b);
   }
-  const nao = g.toNonIndexed();
-  const q = nao.attributes.position;
-  for (let i = 0; i < q.count; i += 3) {
-    const y = (q.getY(i) + q.getY(i + 1) + q.getY(i + 2)) / 3;
-    const c = y > 0.995 ? new THREE.Color(0xc39a6a) : paleta[Math.abs(Math.floor(y * 9 + ruido(y * 20, semente) * 2)) % 3];
-    for (let k = 0; k < 3; k++) cores.push(c.r, c.g, c.b);
-  }
-  nao.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
-  nao.deleteAttribute('uv'); nao.computeVertexNormals();
-  return nao;
+  g.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
+  g.deleteAttribute('uv');
+  const unida = mergeVertices(g, 1e-3); unida.computeVertexNormals();
+  return unida;
 }
 export function criarRocha(raio = 5, altura = 6, semente = 3) {
   const m = new THREE.Mesh(geoRocha(semente), MAT.faceta);
@@ -116,6 +131,8 @@ export function criarTenda(cor = 0xc4a878, faixa = null) {
   g.userData.aba = aba;
   return g;
 }
+// lanternas e fogueiras que iluminam de verdade à noite (ver mundo.js)
+export const focosDeLuz = [];
 export function criarFogueira() {
   const L = listas();
   for (let i = 0; i < 9; i++) { const a = i * 0.698; L.faceta.push(p(ico(0.16), 0x6e5340, [Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.55], [a, a, 0])); }
@@ -126,6 +143,7 @@ export function criarFogueira() {
     m.position.y = 0.14; g.add(m); chamas.push(m);
   });
   g.userData = { chamas, fogo: true };
+  focosDeLuz.push({ obj: g, y: 0.8, cor: 0xff8a30, forca: 26 });
   return g;
 }
 export function criarCaixa(cor = 0x7a5c3e) {
@@ -175,6 +193,12 @@ export function criarCasa(o = {}) {
   // telhado plano com vigas
   if (telhadoPano) L.pano.push(p(caixa(w + 0.5, 0.08, d + 0.5), 0x9a7b55, [0, h + 0.1, 0])); else bloco(w + 0.35, 0.18, d + 0.35, 0x5e3d22, 0, h + 0.09, 0);
   for (let x = -w / 2 + 0.6; x < w / 2; x += 1.2) L.fosco.push(p(cil(0.08, 0.08, d + 0.9, 7), 0x4a3018, [x, h - 0.06, 0], [Math.PI / 2, 0, 0]));
+  // base de pedra, mureta do telhado, vergas e peitoril: dão espessura e profundidade
+  for (const [bw, bd, x, z] of [[w + 0.14, 0.14, 0, -d / 2], [0.14, d, -w / 2, 0], [0.14, d, w / 2, 0], [lado + 0.07, 0.14, -porta / 2 - lado / 2, d / 2], [lado + 0.07, 0.14, porta / 2 + lado / 2, d / 2]]) L.faceta.push(p(caixa(bw, 0.34, bd), 0xa08060, [x, 0.17, z]));
+  if (!telhadoPano) for (const [bw, bd, x, z] of [[w + 0.3, 0.22, 0, -d / 2], [w + 0.3, 0.22, 0, d / 2], [0.22, d, -w / 2, 0], [0.22, d, w / 2, 0]]) L.fosco.push(p(caixa(bw, 0.3, bd), parede, [x, h + 0.3, z]));
+  for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) L.fosco.push(p(cil(0.17, 0.2, h + 0.1, 12), parede, [x, h / 2, z]));
+  L.madeira.push(p(caixa(porta + 0.3, 0.16, e + 0.12), 0x5e3d22, [0, 2.24, d / 2 - e / 2]), p(caixa(1.22, 0.09, 0.2), 0x6e4a2c, [porta / 2 + lado / 2, 1.09, d / 2 + 0.07]), p(caixa(1.22, 0.11, 0.14), 0x6e4a2c, [porta / 2 + lado / 2, 2.13, d / 2 + 0.05]));
+  for (const s of [-1, 1]) L.madeira.push(p(caixa(0.11, 2.2, 0.16), 0x4a3018, [s * (porta / 2 + 0.03), 1.1, d / 2 - 0.02]));
   // interior
   bloco(w - 0.6, 0.04, d - 0.6, barro, 0, 0.02, 0);
   bloco(w * 0.4, 0.02, d * 0.4, cortina, 0.2, 0.05, 0.3); bloco(w * 0.28, 0.025, d * 0.28, 0xd9a441, 0.2, 0.052, 0.3);
@@ -238,7 +262,9 @@ export function criarLanterna() {
   const L = listas();
   L.fosco.push(p(cil(0.05, 0.07, 2.2), 0x4a3018, [0, 1.1, 0]), p(caixa(0.3, 0.05, 0.3), 0x3a3a3c, [0, 2.45, 0]));
   L.brilho.push(p(caixa(0.18, 0.24, 0.18), 0xffc870, [0, 2.3, 0]));
-  return feito(L);
+  const g = feito(L);
+  focosDeLuz.push({ obj: g, y: 2.3, cor: 0xffb050, forca: 18 });
+  return g;
 }
 export function criarBandeira(cor = 0xffb02e, consorcio = false, h = 7) {
   const g = new THREE.Group();

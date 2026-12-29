@@ -4,7 +4,7 @@ import { G, dificuldade, gravarSave } from './estado.js';
 import { E, segurando, apertou } from './entrada.js';
 import { chao, empurrar, solido, altura, naRocha, limitar, poeira, pegada } from './mundo.js';
 import { criarPersonagemPrincipal, criarItemMao } from './modelos/personagens.js';
-import { p, malha, caixa, cil, cone, capsula, MAT } from './modelos/comum.js';
+import { toro, p, malha, caixa, cil, cone, capsula, MAT } from './modelos/comum.js';
 import { animar, acao } from './animacao.js';
 import { clamp, lerp, suave, amortecer, difAng } from './util.js';
 import { tem, selecionado } from './inventario.js';
@@ -40,11 +40,11 @@ export function vestir() {
   J.chaveRoupa = chave;
   if (J.h) { J.grupo.remove(J.h.raiz); J.h.raiz.traverse((o) => o.geometry?.dispose()); }
   const h = (J.h = criarPersonagemPrincipal());
-  if (s.flags.lencoVigia) { h.j.tronco.add(malha([p(cil(0.092, 0.155, 0.11, 10, true), 0x2e7d74, [0, 0.54, 0.008])], MAT.pano)); for (const seg of h.j.lenco) seg.children.forEach((m) => { if (m.isMesh) { const c = m.geometry.attributes.color, verde = new THREE.Color(0x2e7d74); for (let i = 0; i < c.count; i++) c.setXYZ(i, verde.r, verde.g, verde.b); } }); }
+  if (s.flags.lencoVigia) { h.j.tronco.add(malha([p(toro(0.092, 0.034, 20), 0x2e7d74, [0, 0.385, 0.018], [Math.PI / 2, 0, 0])], MAT.pano)); for (const seg of h.j.lenco) seg.children.forEach((m) => { if (m.isMesh) { const c = m.geometry.attributes.color, verde = new THREE.Color(0x2e7d74); for (let i = 0; i < c.count; i++) c.setXYZ(i, verde.r, verde.g, verde.b); } }); }
   if (s.itens.traje1 || s.itens.traje2) h.j.tronco.add(malha([p(caixa(0.22, 0.2, 0.04), s.itens.traje2 ? 0x2a4a58 : 0x55565a, [0, 0.33, 0.13])], MAT.metal));
   if (s.itens.botas) for (const pe of [h.j.peE, h.j.peD]) pe.add(malha([-1, 0, 1].map((i) => p(cone(0.014, 0.09, 4), 0xc9ced6, [i * 0.038, -0.05, 0.17], [1.9, 0, 0])), MAT.metal));
   if (s.itens.escudo) h.j.cotoveloE.add(malha([p(cil(0.06, 0.06, 0.1, 10), 0x55565a, [0, -0.17, 0]), p(caixa(0.04, 0.04, 0.02), 0xffb02e, [0, -0.17, 0.065])], MAT.metal));
-  if (s.itens.mochilaG) h.j.tronco.add(malha([p(caixa(0.36, 0.2, 0.2), 0x7a5c3e, [0, 0.06, -0.22]), p(cil(0.07, 0.07, 0.4), 0x8a6a45, [0, 0.55, -0.22], [0, 0, Math.PI / 2])]));
+  if (s.itens.mochilaG) h.j.tronco.add(malha([p(caixa(0.36, 0.2, 0.2), 0x7a5c3e, [0, 0.06, -0.22]), p(cil(0.07, 0.07, 0.4), 0x8a6a45, [0, 0.45, -0.22], [0, 0, Math.PI / 2])]));
   J.grupo.add(h.raiz);
   J.itemMostrado = undefined;
 }

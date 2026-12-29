@@ -1,53 +1,85 @@
 // O Devorador (seção 6.6): anéis com placas sobrepostas, três mandíbulas, dentes, garganta em brasa, sem olhos.
 import * as THREE from 'three';
 import { p, malha, grupo, cil, cone, toro, MAT } from './comum.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { VERMES } from '../dados.js';
 import { clamp, rng } from '../util.js';
 
 const cache = {};
 // geometrias em raio 1 e comprimento de anel 1 (eixo Z = frente)
+const irregular = (g, f, k) => {
+  const q = g.attributes.position;
+  for (let i = 0; i < q.count; i++) {
+    const x = q.getX(i), y = q.getY(i), z = q.getZ(i), n = 1 + Math.sin(x * k + z * 7.1) * Math.sin(y * k * 1.3 - z * 5.3) * f + Math.sin(x * k * 3 + y * 11) * Math.sin(y * k * 3.3 + x * 13) * f * 0.5;
+    q.setXYZ(i, x * n, y * n, z);
+  }
+  g.computeVertexNormals(); return g;
+};
 function geoAnel() {
   if (cache.anel) return cache.anel;
-  const L = [p(cil(0.9, 0.86, 1.15, 14, true), 0x2e1a14, [0, 0, 0], [Math.PI / 2, 0, 0])];
+  // pele escura e úmida entre as placas: cilindro com gomos
+  const gomo = new THREE.CylinderGeometry(0.9, 0.9, 1.2, 48, 6, true);
+  const q = gomo.attributes.position;
+  for (let i = 0; i < q.count; i++) { const y = q.getY(i), k = 1 - 0.07 * Math.abs(Math.sin(y * 13)) + Math.sin(Math.atan2(q.getZ(i), q.getX(i)) * 23 + y * 9) * 0.012; q.setXYZ(i, q.getX(i) * k, y, q.getZ(i) * k); }
+  gomo.computeVertexNormals(); gomo.rotateX(Math.PI / 2);
+  const pele = [p(gomo, 0x3a211a)];
+  const couro = [];
+  const r = rng(31);
   for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2;
+    const a = (i / 9) * Math.PI * 2 + (r() - 0.5) * 0.08, tom = [0x9a5630, 0x87472a, 0xa5643a][i % 3];
     const placa = (r0, r1, comp, arco, cor, z) => {
-      const g = new THREE.CylinderGeometry(r0, r1, comp, 4, 1, true, -arco / 2, arco);
+      const g = new THREE.CylinderGeometry(r0, r1, comp, 14, 6, true, -arco / 2, arco);
+      // bordas irregulares e abaulamento, como pedra
+      const v = g.attributes.position;
+      for (let k = 0; k < v.count; k++) {
+        const x = v.getX(k), y = v.getY(k), zz = v.getZ(k), t = y / comp + 0.5, ang = Math.atan2(x, zz) / (arco / 2);
+        const bojo = 1 + 0.075 * Math.sin(t * Math.PI) * (1 - ang * ang * 0.8) - (Math.abs(ang) > 0.96 ? 0.07 : 0);
+        v.setXYZ(k, x * bojo, y + (Math.abs(t - 0.5) > 0.49 ? Math.sin(ang * 9 + i * 3) * 0.05 : 0), zz * bojo);
+      }
       g.rotateX(Math.PI / 2); g.rotateZ(a);
-      return p(g, cor, [0, 0, z]);
+      return p(irregular(g, 0.014, 17 + i), cor, [0, 0, z]);
     };
-    L.push(placa(0.99, 1.1, 0.95, 0.66, i % 2 ? 0x7a3e22 : 0x74391f, -0.02), placa(1.095, 1.13, 0.16, 0.66, 0x5e2e18, -0.55));
-    L.push(p(cone(0.09, 0.2, 4), 0x5e2e18, [Math.sin(a) * 1.1, -Math.cos(a) * 1.1, -0.5], [-Math.PI / 2 + 0.5, 0, a]));
+    couro.push(placa(0.99, 1.1, 0.95 + r() * 0.08, 0.66, tom, -0.02), placa(1.09, 1.14, 0.17, 0.62, 0x6a361c, -0.55));
+    couro.push(p(cone(0.075, 0.24, 7), 0x7a4224, [Math.sin(a) * 1.11, -Math.cos(a) * 1.11, -0.5], [-Math.PI / 2 + 0.55, 0, a]));
+    for (let k = 0; k < 3; k++) { const b = a + (r() - 0.5) * 0.5, z = (r() - 0.5) * 0.7; couro.push(p(new THREE.IcosahedronGeometry(0.025 + r() * 0.035, 0), 0x6a361c, [Math.sin(b) * 1.12, -Math.cos(b) * 1.12, z], [r() * 3, r() * 3, 0])); }
   }
-  return (cache.anel = malha(L, MAT.pano).geometry);
+  const g = mergeGeometries([mergeGeometries(couro), mergeGeometries(pele)], true);
+  return (cache.anel = g);
+}
+// dente curvo: cone que entorta para a ponta
+function dente(comp, raioBase) {
+  const d = new THREE.ConeGeometry(raioBase, comp, 8, 6);
+  d.translate(0, comp / 2, 0);
+  const v = d.attributes.position;
+  for (let i = 0; i < v.count; i++) { const t = v.getY(i) / comp; v.setZ(i, v.getZ(i) - t * t * comp * 0.32); }
+  d.computeVertexNormals(); return d;
 }
 function geoMandibula(ang, nDentes, dMin, dMax, raio) {
   // pétala curva que parte da borda do anel (dobradiça em z=0) e se fecha num bico em z=+1.5
-  const L = [];
+  const fora = [], dentro = [], ossos = [];
   const arco = (Math.PI * 2) / 3 - 0.08;
   const petala = (rBase, rPonta, cor) => {
-    const g = new THREE.CylinderGeometry(rPonta, rBase, 1.5, 8, 3, true, -arco / 2, arco);
+    const g = new THREE.CylinderGeometry(rPonta, rBase, 1.5, 22, 12, true, -arco / 2, arco);
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) { const t = (pos.getY(i) + 0.75) / 1.5, r = Math.hypot(pos.getX(i), pos.getZ(i)); const k = r ? (rBase + (rPonta - rBase) * t * t) / r : 1; pos.setXYZ(i, pos.getX(i) * k, pos.getY(i), pos.getZ(i) * k); }
     g.computeVertexNormals(); g.translate(0, 0.75, 0); g.rotateX(Math.PI / 2);
     // o arco nasce em +Z (antes de deitar) e fica em -Y; gira para o ângulo pedido
     g.rotateZ(ang + Math.PI);
-    return p(g, cor);
+    return p(irregular(g, 0.016, 19), cor);
   };
-  L.push(petala(1.04, 0.14, 0x6e3a20), petala(0.94, 0.07, 0x3a1e14));
+  fora.push(petala(1.05, 0.14, 0x8e4e2c)); dentro.push(petala(0.94, 0.07, 0x5a241a));
   const r = rng(Math.round(ang * 100) + 7);
-  for (let i = 0; i < nDentes; i++) {
-    const fila = i % 3, t = 0.92 - fila * 0.27 - r() * 0.1, col = (Math.floor(i / 3) + 0.5 + r() * 0.3) / Math.ceil(nDentes / 3) - 0.5;
+  for (let i = 0; i < nDentes * 2; i++) {
+    const miudo = i >= nDentes, fila = i % 3, t = 0.92 - fila * 0.27 - r() * 0.1 - (miudo ? 0.13 : 0), col = (Math.floor((i % nDentes) / 3) + 0.5 + r() * 0.3 + (miudo ? 0.5 : 0)) / Math.ceil(nDentes / 3) - 0.5;
     const a = ang + col * arco * 0.92, rad = 0.94 + (0.07 - 0.94) * t * t;
-    const comp = (dMin + (dMax - dMin) * t * (0.7 + r() * 0.3)) / raio;
-    const d = cone(comp * 0.2, comp, 5);
-    d.translate(0, comp / 2, 0);
+    const comp = ((dMin + (dMax - dMin) * t * (0.7 + r() * 0.3)) / raio) * (miudo ? 0.5 : 1.15);
+    const d = dente(comp, comp * 0.17);
     // dente apontando para o eixo e para dentro da garganta
     const dir = new THREE.Vector3(-Math.sin(a), -Math.cos(a), -0.55).normalize();
     d.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
-    L.push(p(d, 0x14100e, [Math.sin(a) * rad, Math.cos(a) * rad, t * 1.5]));
+    ossos.push(p(d, miudo ? 0x8a7650 : 0xcdbb8e, [Math.sin(a) * rad, Math.cos(a) * rad, t * 1.5]));
   }
-  return malha(L, MAT.pano).geometry;
+  return mergeGeometries([mergeGeometries(fora), mergeGeometries(dentro), mergeGeometries(ossos)], true);
 }
 
 export function criarVerme(tipo = 'medio') {
@@ -58,7 +90,7 @@ export function criarVerme(tipo = 'medio') {
   for (let i = 0; i < n; i++) {
     const afina = i < n * 0.45 ? 1 : 1 - Math.pow((i - n * 0.45) / (n * 0.55), 1.4) * 0.82;
     const g = grupo(raiz);
-    const m = new THREE.Mesh(geoAnel(), MAT.pano);
+    const m = new THREE.Mesh(geoAnel(), [MAT.couraca, MAT.umida]);
     m.userData.compartilhada = true;
     m.scale.set(R * afina, R * afina, passo * 1.12);
     m.castShadow = true; m.receiveShadow = true;
@@ -68,15 +100,15 @@ export function criarVerme(tipo = 'medio') {
   // cabeça: borda da boca + 3 mandíbulas + garganta
   const cabeca = grupo(raiz);
   const boca = grupo(cabeca); boca.scale.setScalar(R);
-  boca.add(malha([p(toro(0.98, 0.1, 24), 0x5e2e18), p(cil(0.92, 0.55, 0.9, 16, true), 0x3a1e14, [0, 0, -0.45], [Math.PI / 2, 0, 0])], MAT.pano));
+  boca.add(malha([p(toro(0.98, 0.11, 48), 0x7a4224)], MAT.couraca), malha([p(cil(0.92, 0.55, 0.9, 40, true), 0x4a1c14, [0, 0, -0.45], [Math.PI / 2, 0, 0]), ...[0.2, 0.45, 0.7].map((z) => p(toro(0.86 - z * 0.45, 0.045, 40), 0x5a2418, [0, 0, -z]))], MAT.umida));
   const [dMin, dMax] = { filhote: [0.1, 0.2], medio: [0.25, 0.6], grande: [0.5, 1.2], colosso: [1.4, 3] }[tipo];
   const mandibulas = [0, (Math.PI * 2) / 3, (-Math.PI * 2) / 3].map((ang) => {
     const pivo = grupo(boca, Math.sin(ang) * 0.02, Math.cos(ang) * 0.02, 0);
-    const m = new THREE.Mesh(geoMandibula(ang, def.dentes / 3, dMin, dMax, R), MAT.pano);
+    const m = new THREE.Mesh(geoMandibula(ang, def.dentes / 3, dMin, dMax, R), [MAT.couraca, MAT.umida, MAT.osso]);
     m.castShadow = true; pivo.add(m);
     return { pivo, eixo: new THREE.Vector3(-Math.cos(ang), Math.sin(ang), 0) };
   });
-  const garganta = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff7a1e, toneMapped: false }));
+  const garganta = new THREE.Mesh(new THREE.SphereGeometry(0.55, 28, 20), new THREE.MeshBasicMaterial({ color: 0xff8a2a, toneMapped: false }));
   garganta.position.z = -0.62; garganta.scale.z = 0.4; boca.add(garganta);
   const brasa = new THREE.Mesh(new THREE.CircleGeometry(0.75, 18), new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
   brasa.position.z = -0.3; boca.add(brasa);

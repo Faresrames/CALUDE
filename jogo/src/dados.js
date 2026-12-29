@@ -71,7 +71,7 @@ export const LOJA = ['lamina2', 'lanca', 'cantilG', 'tambor', 'cabo', 'cabo2', '
 export const CUSTO_BASE = { 2: 150, 3: 400, 4: 900 };
 export const NOME_BASE = ['', 'Toca', 'Casa', 'Vila', 'Fortaleza'];
 export const LENCOS = [0xa63d2e, 0x2e6e6a, 0xc9862b, 0x5b4a7a, 0x7a7a72];
-export const PELES = [0x8a5a3c, 0xa9744f, 0xc08a5e, 0x6e4530];
+export const PELES = [0xa8734f, 0xc08a62, 0xd6a277, 0x96664a];
 export const NOMES_ALIADOS = ['Davi', 'Jana', 'Caio', 'Ruth', 'Iago', 'Bia', 'Noé', 'Lara', 'Otto', 'Selma', 'Gil', 'Dora', 'Ivo', 'Nara'];
 export const DICAS_CARGA = [
   'Na rocha, o verme não te pega.', 'Correr faz barulho. Barulho chama o verme.', 'Parado na sombra, o traje resfria.',

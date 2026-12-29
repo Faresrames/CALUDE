@@ -3,7 +3,10 @@ import * as THREE from 'three';
 import { G, guardar } from './estado.js';
 import { VILA, NAVE_CAIDA, FORTE, CAMPOS_ALIADOS, CAMPOS_INIMIGOS, ANEIS } from './dados.js';
 import { clamp, lerp, suave, ruido, rng, amortecer } from './util.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { focosDeLuz } from './modelos/objetos.js';
 import { geoRocha } from './modelos/objetos.js';
+import { revestir, TEX } from './materiais.js';
 import { MAT } from './modelos/comum.js';
 import { som } from './som.js';
 
@@ -112,7 +115,9 @@ export function rochaProxima(x, z, max = 90) {
 const vsP = `attribute float tam; attribute vec4 cor; varying vec4 vc; uniform float escala; varying float fd;
 void main(){ vc=cor; vec4 mv=modelViewMatrix*vec4(position,1.); gl_PointSize=min(90.,tam*escala/-mv.z); fd=-mv.z; gl_Position=projectionMatrix*mv; }`;
 const fsP = `varying vec4 vc; varying float fd; uniform float longe;
-void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(vc.rgb, vc.a*smoothstep(.5,.15,d)*clamp(1.5-fd/longe,0.,1.)); }`;
+void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard; gl_FragColor=vec4(vc.rgb, vc.a*smoothstep(.5,.15,d)*clamp(1.5-fd/longe,0.,1.));
+#include <colorspace_fragment>
+}`;
 function sistema(n, aditivo = false) {
   const g = new THREE.BufferGeometry();
   const pos = new Float32Array(n * 3).fill(-999), tam = new Float32Array(n), cor = new Float32Array(n * 4);
@@ -154,21 +159,43 @@ const FASES = [
   [0.26, 0xc98f6b, 0xf2c6a0, 0x5b4a6b, 0x6a6a9a, 0xffb080, 2.2],
   [0.37, 0xe3b778, 0xead9b5, 0x8a5a3c, 0x7fa8cc, 0xfff0d8, 3.0],
   [0.63, 0xe3b778, 0xead9b5, 0x8a5a3c, 0x7fa8cc, 0xfff0d8, 3.0],
-  [0.74, 0xc4622d, 0xf08a3c, 0x4a2438, 0x4a3560, 0xffb070, 2.4],
+  [0.74, 0xc98d5c, 0xf08a3c, 0x5a3a55, 0x4a4570, 0xffb070, 2.6],
   [0.82, 0x3b4a63, 0x111a2e, 0x0a0f1c, 0x060a16, 0xa8bcf0, 1.5],
   [1, 0x3b4a63, 0x1a2540, 0x0a0f1c, 0x060a16, 0x8aa0d8, 0.55],
 ].map((f) => ({ h: f[0], areia: new THREE.Color(f[1]), ceu: new THREE.Color(f[2]), sombra: new THREE.Color(f[3]), zenite: new THREE.Color(f[4]), luz: new THREE.Color(f[5]), i: f[6] }));
 
-function normalAreia() {
-  const n = 256, cv = document.createElement('canvas'); cv.width = cv.height = n;
-  const cx = cv.getContext('2d'), im = cx.createImageData(n, n), F = (Math.PI * 2) / n, r = rng(4);
-  const hh = (x, y) => Math.sin(F * (9 * y + 2 * x) + 1.9 * Math.sin(F * 2 * x) + 1.2 * Math.sin(F * 3 * y)) * 0.5;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const v = new THREE.Vector3(-(hh(x + 1, y) - hh(x - 1, y)) * 3 - (r() - 0.5) * 0.35, -(hh(x, y + 1) - hh(x, y - 1)) * 3 - (r() - 0.5) * 0.35, 1).normalize();
-    im.data.set([v.x * 127 + 128, v.y * 127 + 128, v.z * 127 + 128, 255], (y * n + x) * 4);
-  }
-  cx.putImageData(im, 0, 0);
-  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+// Terreno: ondulação fina de vento + cascalho em manchas, sem repetição visível (duas escalas + ruído).
+function materialAreia() {
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 });
+  const u = { aC: { value: TEX.areia[0] }, aN: { value: TEX.areia[1] }, gC: { value: TEX.cascalho[0] }, gN: { value: TEX.cascalho[1] } };
+  mat.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix*vec4(transformed,1.0)).xyz;');
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform sampler2D aC, aN, gC, gN; varying vec3 vW;
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+float rd(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
+mat3 tbnT(vec3 eye, vec3 n, vec2 uv){ vec3 q0=dFdx(eye),q1=dFdy(eye); vec2 st0=dFdx(uv),st1=dFdy(uv); vec3 a=cross(q1,n),b=cross(n,q0); vec3 T=a*st0.x+b*st1.x,B=a*st0.y+b*st1.y; float d=max(dot(T,T),dot(B,B)); float s=d==0.?0.:inversesqrt(d); return mat3(T*s,B*s,n); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+vec2 p = vW.xz;
+vec2 u1 = mat2(0.94,0.34,-0.34,0.94)*p/5.5 + rd(p*0.045)*0.35, u2 = p/21.0 + 0.37, ug = p/3.2;
+float grosso = smoothstep(0.56, 0.78, rd(p*0.06+7.0)*0.65 + rd(p*0.23)*0.35);
+float longe = smoothstep(25.0, 140.0, length(vViewPosition));
+vec3 d1 = texture2D(aC,u1).rgb*2.0, d2 = texture2D(aC,u2).rgb*2.0, dg = texture2D(gC,ug).rgb*2.0;
+vec3 det = mix(mix(d1, d2, 0.3 + longe*0.6), dg*0.9, grosso);
+diffuseColor.rgb *= mix(vec3(1.0), det, 0.85);
+diffuseColor.rgb *= 0.9 + 0.2*rd(p*0.013) + 0.06*(rd(p*0.11)-0.5);
+diffuseColor.rgb *= mix(vec3(1.0), vec3(1.06,0.95,0.86), smoothstep(0.35,0.75,rd(p*0.008+3.0)));
+vec3 n1 = texture2D(aN,u1).xyz, n2 = texture2D(aN,u2).xyz, ng = texture2D(gN,ug).xyz;`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(n1.b, ng.b, grosso)*1.2, 0.55, 1.0);')
+      .replace('#include <normal_fragment_maps>', `{
+  vec3 m1; m1.xy = mix((n1.xy*2.0-1.0)*(1.35 - longe*0.8), (ng.xy*2.0-1.0)*0.9*(1.0-longe), grosso); m1.z = sqrt(max(0.1,1.0-dot(m1.xy,m1.xy)));
+  vec3 m2; m2.xy = (n2.xy*2.0-1.0)*(0.3 + longe*0.6); m2.z = sqrt(max(0.1,1.0-dot(m2.xy,m2.xy)));
+  normal = normalize(tbnT(-vViewPosition, normal, u1)*m1 + tbnT(-vViewPosition, normal, u2)*m2);
+}`);
+  };
+  return mat;
 }
 function geoChunk(cx, cz, lado, seg) {
   const n = seg + 1, pos = [], nor = [], uv = [], cor = [], idx = [];
@@ -202,12 +229,20 @@ export function criarMundo(scene) {
     vertexShader: 'varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
     fragmentShader: `varying vec3 d; uniform vec3 cCeu,cZen,sol,cSol,cTemp; uniform float noite,temp;
     float h3(vec3 p){ return fract(sin(dot(p,vec3(12.9,78.2,37.7)))*43758.5); }
+    float rd(vec2 p){ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f); return mix(mix(h3(vec3(i,1.)),h3(vec3(i+vec2(1,0),1.)),f.x),mix(h3(vec3(i+vec2(0,1),1.)),h3(vec3(i+1.,1.)),f.x),f.y); }
     void main(){ vec3 n=normalize(d); float h=max(n.y,0.);
       vec3 c=mix(cCeu,cZen,smoothstep(0.02,.55,h));
       float a=max(dot(n,sol),0.); c+=cSol*(pow(a,30.)*.35+pow(a,6.)*.12)*(1.-noite);
       c+=cSol*smoothstep(.9992,.9995,a)*4.*(1.-noite);
       vec3 lua=normalize(vec3(-sol.x,-sol.y,.35)); float m=dot(n,lua); c=mix(c,vec3(.85,.87,.95),smoothstep(.9994,.9996,m)*noite);
       vec3 g=floor(n*230.); c+=vec3(step(.9972,h3(g)))*noite*smoothstep(.03,.25,h)*(.4+.6*h3(g+1.));
+      // nuvens ralas em faixas, brilho do lado do sol e poeira baixa no horizonte
+      vec2 p=n.xz/(n.y+.12)*vec2(.9,2.4);
+      float k=rd(p)*.55+rd(p*2.7+3.)*.3+rd(p*7.1)*.15;
+      c=mix(c, mix(cCeu,cSol,.55)*1.12*(1.-noite*.8), smoothstep(.56,.86,k)*.55*smoothstep(.02,.18,h)*(1.-smoothstep(.45,.8,h)));
+      float lado=max(dot(normalize(n.xz+1e-4),normalize(sol.xz+1e-4)),0.);
+      c+=cSol*exp(-h*11.)*pow(lado,4.)*.22*(1.-noite);
+      c=mix(c,mix(cCeu,cTemp,.4*(1.-noite)),exp(-h*30.)*.6);
       c=mix(c,cTemp,temp*.92);
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
@@ -215,9 +250,10 @@ export function criarMundo(scene) {
     }`,
   }));
   M.ceu.frustumCulled = false; M.ceu.renderOrder = -10; scene.add(M.ceu);
+  M.pmrem = new THREE.PMREMGenerator(G.renderer); M.cenaCeu = new THREE.Scene();
+  const copia = new THREE.Mesh(M.ceu.geometry, M.ceu.material); copia.frustumCulled = false; copia.scale.setScalar(10); M.cenaCeu.add(copia);
   // terreno em blocos com dois níveis de detalhe
-  const nm = normalAreia();
-  M.matAreia = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, normalMap: nm, normalScale: new THREE.Vector2(0.32, 0.32) });
+  M.matAreia = materialAreia();
   for (let i = 0; i < 14; i++) for (let k = 0; k < 14; k++) {
     const cx = -650 + i * 100, cz = -650 + k * 100;
     const alto = new THREE.Mesh(geoChunk(cx, cz, 100, 34), M.matAreia), baixo = new THREE.Mesh(geoChunk(cx, cz, 100, 12), M.matAreia);
@@ -231,6 +267,8 @@ export function criarMundo(scene) {
     const s = m.geometry.boundingSphere.center; if (Math.max(Math.abs(s.x), Math.abs(s.z)) > 750) scene.add(m); else m.geometry.dispose();
   }
   criarRochas(scene);
+  M.lampadas = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffb050, 0, 17, 1.6); scene.add(l); return l; });
+  criarDetalhes(scene);
   puffs = sistema(2600); puffDados = Array.from({ length: puffs.n }, () => ({ t: 1, vida: 1 })); scene.add(puffs.pts);
   vento = sistema(4200); ventoPos = Array.from({ length: vento.n }, () => ({ x: (Math.random() - 0.5) * 70, z: (Math.random() - 0.5) * 70, y: Math.random() ** 2.5, v: 0.6 + Math.random() * 0.8 })); scene.add(vento.pts);
   const geoPe = new THREE.CircleGeometry(0.12, 8); geoPe.rotateX(-Math.PI / 2); geoPe.scale(0.8, 1, 1.4);
@@ -255,6 +293,55 @@ export function criarMundo(scene) {
   return M;
 }
 
+/* ---------- detalhes no chão: pedrinhas, arbustos secos e ossos em volta do jogador ---------- */
+let detalhes, detCentro = null;
+function criarDetalhes(scene) {
+  const pedra = geoRocha(5, 8, 3);
+  const tinta = (g, c) => { const q = g.attributes.position.count, a = new Float32Array(q * 3), k = new THREE.Color(c); for (let i = 0; i < q; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+  const r = rng(13), galhos = [];
+  for (let i = 0; i < 46; i++) {
+    const g = new THREE.CylinderGeometry(0.004, 0.014, 0.3 + r() * 0.45, 4, 1, true); g.translate(0, 0.2, 0);
+    g.rotateZ((r() - 0.5) * 2.3); g.rotateY(r() * 6.28); g.translate((r() - 0.5) * 0.2, i > 20 ? 0.1 + r() * 0.2 : 0, (r() - 0.5) * 0.2);
+    galhos.push(tinta(g, r() < 0.5 ? 0x7a5a38 : 0x9a7a4e));
+  }
+  const ossos = [];
+  const osso = (a, b, c, rot) => { const g = new THREE.CapsuleGeometry(a, b, 3, 7); g.rotateZ(Math.PI / 2); g.rotateY(rot); g.translate(...c); ossos.push(tinta(g, 0xd9cdb0)); };
+  osso(0.025, 0.55, [0, 0.03, 0], 0.2);
+  for (let i = 0; i < 4; i++) { const g = new THREE.TorusGeometry(0.17 - i * 0.015, 0.015, 5, 12, Math.PI * 0.8); g.translate(0, 0, 0); g.rotateY(Math.PI / 2 + 0.2); g.translate(-0.18 + i * 0.12, 0.01, 0.03); ossos.push(tinta(g.toNonIndexed(), 0xd9cdb0)); }
+  const matP = revestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), 'rocha', { escala: 0.8, mundo: true });
+  const matG = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  const lote = (geo, mat, n, passo, chance, esc, sombra) => {
+    const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = sombra; m.count = 0; scene.add(m);
+    return { m, passo, chance, esc };
+  };
+  detalhes = [
+    lote(pedra, matP, 2600, 1.7, 0.5, [0.03, 0.14], false),
+    lote(mergeGeometries(galhos), matG, 320, 9, 0.4, [0.7, 1.5], true),
+    lote(mergeGeometries(ossos.map((g) => g.index ? g.toNonIndexed() : g)), matG, 90, 23, 0.3, [0.8, 1.5], true),
+  ];
+}
+const _h = (x, z, k) => { const s = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return s - Math.floor(s); };
+function atualizarDetalhes(foco) {
+  if (detCentro && detCentro.distanceTo(foco) < 6) return;
+  detCentro = foco.clone();
+  detalhes.forEach((d, tipo) => {
+    const { m, passo, chance, esc } = d, max = m.instanceMatrix.count, alc = tipo ? 90 : 42;
+    let n = 0;
+    for (let gx = Math.floor((foco.x - alc) / passo); gx <= (foco.x + alc) / passo && n < max; gx++)
+      for (let gz = Math.floor((foco.z - alc) / passo); gz <= (foco.z + alc) / passo && n < max; gz++) {
+        const s = _h(gx, gz, tipo);
+        const manchas = tipo ? 1 : clamp(ruido(gx * 0.11, gz * 0.11) * 1.6 + 0.9, 0.15, 1.6); // pedrinhas em manchas
+        if (s > chance * manchas) continue;
+        const x = (gx + _h(gx, gz, tipo + 3)) * passo, z = (gz + _h(gx, gz, tipo + 5)) * passo;
+        if (PLANOS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r * 0.75)) continue;
+        const e = lerp(esc[0], esc[1], _h(gx, gz, tipo + 7) ** 2);
+        _m4.compose(_v.set(x, altura(x, z) - (tipo ? 0.02 : e * 0.25), z), _q.setFromAxisAngle(_y, s * 40), _s.set(e, e * (tipo ? 1 : 0.6), e * (tipo ? 1 : 1.2)));
+        m.setMatrixAt(n++, _m4);
+      }
+    m.count = n; m.instanceMatrix.needsUpdate = true;
+  });
+}
+
 function criarRochas(scene) {
   const M = G.mundo, r = rng(77), lista = [];
   const livre = (x, z, raio) => !PLANOS.some((p) => Math.hypot(x - p.x, z - p.z) < p.r * 0.9 + raio) && Math.abs(x) < 640 && Math.abs(z) < 640;
@@ -269,14 +356,22 @@ function criarRochas(scene) {
   lista.push({ x: VILA.x + 34, z: VILA.z + 66, raio: 4, h: 4 }, { x: VILA.x + 14, z: VILA.z + 105, raio: 4.5, h: 3.5 }, { x: 62, z: 505, raio: 4, h: 4 });
   for (const c of [...CAMPOS_ALIADOS, ...CAMPOS_INIMIGOS]) for (let i = 0; i < 3; i++) { const a = i * 2.3 + c.x; lista.push({ x: c.x + Math.cos(a) * 44, z: c.z + Math.sin(a) * 44, raio: 3.5 + i, h: 4 + i * 1.5 }); }
   // montanha negra atrás da fortaleza
-  const variantes = [3, 11, 23, 41].map(geoRocha);
-  const insts = variantes.map((g) => { const m = new THREE.InstancedMesh(g, MAT.faceta, Math.ceil(lista.length / 4) + 1); m.castShadow = m.receiveShadow = true; m.count = 0; m.frustumCulled = false; scene.add(m); return m; });
+  const variantes = [3, 11, 23, 41].map((s) => geoRocha(s));
+  const uAreia = { value: M.areia };
+  const matRocha = revestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), 'rocha', { escala: 0.16, normal: 1.5, mundo: true, baseAreia: uAreia });
+  // um lote por região: o que está fora da tela (e da sombra) não é desenhado
+  const regioes = new Map();
   lista.forEach((o, i) => {
-    const y = altura(o.x, o.z) - 0.8, inst = insts[i % 4];
-    _m4.compose(_v.set(o.x, y, o.z), _q.setFromAxisAngle(_y, i * 1.7), _s.set(o.raio, o.h + 0.8, o.raio));
-    inst.setMatrixAt(inst.count++, _m4);
+    const y = altura(o.x, o.z) - 0.8, chave = `${Math.floor(o.x / 240)},${Math.floor(o.z / 240)},${i % 4}`;
+    if (!regioes.has(chave)) regioes.set(chave, { v: i % 4, m: [] });
+    regioes.get(chave).m.push(new THREE.Matrix4().compose(_v.set(o.x, y, o.z), _q.setFromAxisAngle(_y, i * 1.7), _s.set(o.raio, o.h + 0.8, o.raio)));
     addColisor({ x: o.x, z: o.z, r: o.raio * 0.99, base: y - 2, topo: y + 0.8 + o.h, rocha: true });
   });
+  for (const { v, m } of regioes.values()) {
+    const inst = new THREE.InstancedMesh(variantes[v], matRocha, m.length);
+    m.forEach((mat, k) => inst.setMatrixAt(k, mat));
+    inst.castShadow = inst.receiveShadow = true; inst.computeBoundingSphere(); scene.add(inst);
+  }
   const negra = new THREE.MeshStandardMaterial({ color: 0x3a3238, roughness: 1, flatShading: true });
   for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(variantes[i % 4], negra); const x = FORTE.x - 200 + i * 50, z = FORTE.z - 165 - (i % 3) * 25; m.scale.set(45, 70 + ((i * 37) % 50), 40); m.position.set(x, altura(x, z) - 8, z); scene.add(m); }
 }
@@ -338,7 +433,13 @@ export function atualizarMundo(dt, foco) {
   M.luz.intensity = lerp(a.i, b.i, t) * (1 - T.forca * 0.75);
   M.hemi.color.copy(ceu).lerp(M.ceuU.cZen.value, 0.35); M.hemi.groundColor.copy(a.sombra).lerp(b.sombra, t);
   M.hemi.color.lerp(_cor.set(0x9fb2e8), noite * 0.8); M.hemi.groundColor.lerp(_cor.set(0x55608a), noite * 0.8);
-  M.hemi.intensity = lerp(1.25, 2.2, noite) + (G.ambienteExtra || 0);
+  M.hemi.color.lerp(_cor.set(0x8fa6e0), (1 - noite) * 0.3); // sombras de dia puxam para o azul
+  M.hemi.intensity = lerp(0.85, 1.9, noite) + (G.ambienteExtra || 0);
+  if (M.envHora === undefined || Math.abs(hora - M.envHora) > 0.015 || Math.abs(T.forca - M.envTemp) > 0.2) {
+    M.envHora = hora; M.envTemp = T.forca;
+    const antigo = M.env; M.env = M.pmrem.fromScene(M.cenaCeu, 0.02); G.scene.environment = M.env.texture; antigo?.dispose();
+  }
+  G.scene.environmentIntensity = lerp(0.58, 0.5, noite);
   // luz segue o jogador (sombras nítidas perto)
   const dirLuz = M.sol.y > -0.05 ? M.sol : _v.set(-M.sol.x, -M.sol.y, 0.35).normalize();
   M.luz.position.set(foco.x + dirLuz.x * 120, foco.y + Math.max(0.18, dirLuz.y) * 120, foco.z + dirLuz.z * 120);
@@ -353,6 +454,23 @@ export function atualizarMundo(dt, foco) {
     const vis = d < longe + 40, alto = d < (cfg.qualidade === 'alto' ? 200 : cfg.qualidade === 'media' ? 110 : 40);
     c.alto.visible = vis && alto; c.baixo.visible = (vis && !alto) || (!vis && d < 900 && T.forca < 0.5);
   }
+  atualizarDetalhes(foco);
+  // as 4 lanternas/fogueiras mais próximas acendem a partir do entardecer
+  const perto4 = [];
+  if (noite > 0.05) for (const f of focosDeLuz) {
+    let o = f.obj; while (o.parent && o.visible) o = o.parent;
+    if (o !== G.scene) continue;
+    f.obj.getWorldPosition(_v); const d = _v.distanceTo(foco);
+    if (d < 45) perto4.push([d, _v.x, _v.y + f.y, _v.z, f]);
+  }
+  perto4.sort((x, y) => x[0] - y[0]);
+  M.lampadas.forEach((l, k) => {
+    l.visible = cfg.qualidade !== 'baixo' || k < 2;
+    const q = perto4[k];
+    if (!q) { l.intensity = 0; return; }
+    l.position.set(q[1], q[2], q[3]); l.color.set(q[4].cor);
+    l.intensity = q[4].forca * noite * (0.9 + 0.1 * Math.sin(G.t * 11 + k * 3) * Math.sin(G.t * 7.3 + k));
+  });
   // areia soprando
   const qtd = Math.floor(vento.n * { poucas: 0.25, normais: 0.55, muitas: 1 }[cfg.particulas] * (cfg.qualidade === 'baixo' ? 0.5 : 1) * clamp(0.5 + (hora > 0.4 && hora < 0.6 ? 0.25 : 0) + T.forca * 2, 0, 1));
   const vv = 5 + T.forca * 20;

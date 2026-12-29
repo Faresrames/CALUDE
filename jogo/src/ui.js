@@ -1,4 +1,6 @@
 // HUD, avisos, diálogos, inventário, mapa, loja, tributo, derrota e vitória.
+import { icone } from './icones.js';
+export { icone };
 import { G, tecla } from './estado.js';
 import { ITENS, LOJA, VILA, FORTE, CAMPOS_ALIADOS, CAMPOS_INIMIGOS, DICAS, NOME_BASE } from './dados.js';
 import { altura, naRocha, areaAberta, faltaArea } from './mundo.js';
@@ -20,42 +22,6 @@ export const el = (tag, attrs = {}, ...filhos) => {
   return e;
 };
 export const botao = (texto, f, extra = {}) => el('button', { ...extra, onclick: (ev) => { som('clique'); f?.(ev); }, onmouseenter: () => som('botao') }, texto);
-
-/* ---------- ícones desenhados ---------- */
-const cacheIcone = {};
-export function icone(id) {
-  if (cacheIcone[id]) return cacheIcone[id];
-  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
-  x.lineCap = x.lineJoin = 'round';
-  const poli = (pts, cor, fecha = true) => { x.fillStyle = cor; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); if (fecha) x.closePath(); x.fill(); };
-  const linha = (pts, cor, w = 5) => { x.strokeStyle = cor; x.lineWidth = w; x.beginPath(); pts.forEach(([a, b], i) => (i ? x.lineTo(a, b) : x.moveTo(a, b))); x.stroke(); };
-  const circ = (a, b, r, cor) => { x.fillStyle = cor; x.beginPath(); x.arc(a, b, r, 0, 7); x.fill(); };
-  const desenhos = {
-    lamina: () => { poli([[44, 8], [54, 12], [30, 44], [22, 38]], '#d8dde4'); linha([[16, 36], [32, 48]], '#ffb02e', 6); linha([[22, 46], [12, 58]], '#6b4f35', 8); },
-    lamina2: () => { desenhos.lamina(); linha([[46, 14], [28, 40]], '#3e9bd6', 3); },
-    lanca: () => { linha([[10, 56], [48, 16]], '#8a6a45'); poli([[46, 10], [58, 6], [54, 20]], '#d8dde4'); },
-    cantil: () => { circ(32, 38, 18, '#8a6a45'); x.fillStyle = '#c9ced6'; x.fillRect(26, 10, 12, 12); circ(32, 38, 7, '#3e9bd6'); },
-    cantilG: () => { desenhos.cantil(); linha([[12, 24], [12, 52]], '#ffb02e', 4); },
-    tambor: () => { x.fillStyle = '#8a5a3c'; x.fillRect(18, 22, 28, 34); circ(32, 22, 14, '#e8d2a6'); linha([[40, 10], [56, 28]], '#55565a', 5); },
-    cabo: () => { linha([[10, 50], [40, 22]], '#55565a', 10); poli([[40, 8], [58, 6], [52, 24]], '#c9ced6'); linha([[20, 40], [28, 56], [44, 52]], '#ffb02e', 3); },
-    cabo2: () => { desenhos.cabo(); linha([[18, 58], [48, 30]], '#55565a', 6); },
-    botas: () => { poli([[18, 10], [34, 10], [34, 38], [52, 46], [52, 56], [18, 56]], '#6b4f35'); [26, 36, 46].forEach((a) => linha([[a, 56], [a + 6, 62]], '#c9ced6', 3)); },
-    escudo: () => { poli([[32, 6], [54, 16], [50, 42], [32, 58], [14, 42], [10, 16]], '#ffb02e'); poli([[32, 16], [44, 22], [42, 38], [32, 46], [22, 38], [20, 22]], '#7a5008'); },
-    traje1: () => { poli([[20, 10], [44, 10], [56, 24], [46, 30], [46, 56], [18, 56], [18, 30], [8, 24]], '#55565a'); linha([[32, 16], [32, 50]], '#3e9bd6', 3); },
-    traje2: () => { desenhos.traje1(); circ(32, 28, 7, '#ffb02e'); },
-    mochilaG: () => { x.fillStyle = '#7a5c3e'; x.fillRect(16, 18, 32, 38); x.fillStyle = '#8a6a45'; x.fillRect(12, 10, 40, 12); x.fillStyle = '#ffb02e'; x.fillRect(27, 34, 10, 8); },
-    coletora: () => { x.fillStyle = '#c98a2e'; x.fillRect(10, 26, 40, 24); circ(18, 52, 7, '#3a3a3c'); circ(42, 52, 7, '#3a3a3c'); x.fillStyle = '#ffb02e'; x.fillRect(38, 12, 10, 14); linha([[50, 40], [60, 52]], '#c9ced6'); },
-    arraia: () => { poli([[32, 10], [60, 42], [40, 38], [32, 54], [24, 38], [4, 42]], '#b8956a'); circ(32, 30, 6, '#3e9bd6'); },
-    cargueiro: () => { x.fillStyle = '#8a6a45'; x.fillRect(16, 22, 32, 24); [[10, 16], [54, 16], [10, 52], [54, 52]].forEach(([a, b]) => circ(a, b, 9, '#55565a')); },
-    tamaras: () => { [[24, 36], [40, 32], [34, 48]].forEach(([a, b]) => { circ(a, b, 11, '#7a3e22'); circ(a - 3, b - 4, 3, '#c9862b'); }); linha([[30, 26], [36, 8]], '#3e7a3a', 4); },
-    racao: () => { x.fillStyle = '#c9a870'; x.fillRect(14, 20, 36, 30); linha([[14, 32], [50, 32]], '#7a5c3e', 3); linha([[14, 42], [50, 42]], '#7a5c3e', 3); },
-    suja: () => { poli([[32, 8], [48, 36], [46, 50], [32, 58], [18, 50], [16, 36]], '#7a8a5a'); circ(28, 42, 4, '#4a5a30'); circ(38, 48, 3, '#4a5a30'); },
-    pecas: () => { circ(32, 32, 18, '#9aa0a8'); for (let i = 0; i < 8; i++) { const a = i * 0.785; linha([[32 + Math.cos(a) * 16, 32 + Math.sin(a) * 16], [32 + Math.cos(a) * 24, 32 + Math.sin(a) * 24]], '#9aa0a8', 7); } circ(32, 32, 7, '#3a3a3c'); },
-    ambar: () => { poli([[32, 6], [50, 24], [44, 52], [20, 52], [14, 24]], '#ffb02e'); poli([[32, 6], [38, 26], [20, 52], [14, 24]], '#ffd27a'); },
-  };
-  (desenhos[id] || desenhos.pecas)();
-  return (cacheIcone[id] = c.toDataURL());
-}
 
 /* ---------- montagem do HUD ---------- */
 let R; // referências

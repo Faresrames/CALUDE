@@ -63,3 +63,21 @@ Colosso, fases 2 a 5 da batalha final, escolha A e vitória.
 - Som e sensação dos controles com mouse e teclado de verdade.
 - Final B, Cargueiro, Fragata, captura/prisão, recrutamento por conversa e remapeamento de teclas.
 - Campanha jogada de ponta a ponta sem o menu de teste (os capítulos foram pulados pelo F9).
+
+## Correção de realismo (só visual; história, telas e mecânicas não mudaram)
+- Texturas fotográficas CC0 (`docs/assets.csv`), preparadas por `preparar_assets.py`, embutidas no HTML. Aplicadas por projeção triplanar (`src/materiais.js`), sem UV.
+- Personagens: corpo do MakeHuman (CC0), 9 mil triângulos perto e 2,2 mil longe, preso às juntas que as animações já usavam; roupa, capa e equipamentos por código.
+- Rochas erodidas, verme com placas de pedra e dentes curvos de osso, casas com base, mureta e madeiramento, pedrinhas, arbustos e ossos no chão.
+- Luz do ambiente tirada do próprio céu (PMREM), em vez de um HDRI fixo: acompanha a hora e a tempestade sem baixar arquivo.
+- Pós-processamento próprio (`src/pos.js`): oclusão por profundidade, ar quente, brilho, cor de cinema. O three.js desta versão não traz SSAO/GTAO prontos para WebGL. Cada efeito liga e desliga em Configurações; qualidade Baixa desliga tudo.
+- Ícones da hotbar e inventário: modelos 3D fotografados (`src/icones.js`).
+- Imagens de referência do usuário não entram no repositório nem no jogo.
+
+### Peso (mesma cena, computador de teste sem placa de vídeo)
+| cena | antes: ms/quadro, triângulos | depois |
+|---|---|---|
+| vila | 157 ms, 398 mil | 732 ms, 953 mil |
+| meio-dia | 134 ms, 312 mil | 583 ms, 736 mil |
+| noite | 190 ms, 403 mil | 861 ms, 1,07 milhão |
+
+Esses tempos não dizem o FPS de um computador real: aqui tudo é desenhado pelo processador. Falta medir numa máquina com placa de vídeo. A qualidade automática baixa o nível se ficar abaixo de 45 FPS.

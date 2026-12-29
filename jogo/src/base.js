@@ -1,4 +1,5 @@
 // Vila das Fendas, base em 4 níveis, acampamentos, moradores, aliados, loja, tributo e animais.
+import { revestir } from './materiais.js';
 import * as THREE from 'three';
 import { G, gravarSave } from './estado.js';
 import { VILA, TOCA, NAVE_CAIDA, CAMPOS_ALIADOS, CAMPOS_INIMIGOS, ITENS, LOJA, CUSTO_BASE, NOME_BASE, NOMES_ALIADOS } from './dados.js';
@@ -143,7 +144,10 @@ const casasVila = [];
 export const caixaEntrega = { x: TOCA.x + 3.4, z: TOCA.z + 3 };
 function montarVila() {
   const g = novoGrupo(), V = VILA;
-  const praca = new THREE.Mesh(new THREE.CircleGeometry(15, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a7452, roughness: 1 }));
+  // chão batido da praça, com borda que se desfaz na areia
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x2 = c.getContext('2d'), grad = x2.createRadialGradient(64, 64, 30, 64, 64, 64); grad.addColorStop(0, '#fff'); grad.addColorStop(1, '#000'); x2.fillStyle = grad; x2.fillRect(0, 0, 128, 128);
+  const praca = new THREE.Mesh(new THREE.CircleGeometry(17, 48).rotateX(-Math.PI / 2), revestir(new THREE.MeshStandardMaterial({ color: 0xb08a62, roughness: 1, transparent: true, depthWrite: false, alphaMap: new THREE.CanvasTexture(c) }), 'cascalho', { escala: 0.33, mundo: true }));
   praca.position.set(V.x, altura(V.x, V.z) + 0.05, V.z); praca.receiveShadow = true; g.add(praca);
   const cortinas = [0xb03a2e, 0x2e5a88, 0x3e7a3a, 0xd9a441];
   const lugares = [

@@ -1,4 +1,6 @@
 // Renderizador, laço principal, menu vivo, início e carregamento de partida.
+import { progressoTexturas } from './materiais.js';
+import { criarPos } from './pos.js';
 import * as THREE from 'three';
 import { G, carregarCfg, salvarCfg, novoSave, gravarSave } from './estado.js';
 import { VILA } from './dados.js';
@@ -15,7 +17,7 @@ import { atualizarInimigos, limparInimigos, limparAliados, sincronizarAliados, c
 import { atualizarNaves, atualizarFragata, provedoresNaves, limparNaves, partirFragata } from './naves.js';
 import { criarFortaleza, atualizarFortaleza, fecharPortao } from './fortaleza.js';
 import { ligarGanchos, abertura, guiaMira, atualizarHistoria, atualizarCena, terminarCena, aplicarFinal, provedoresHistoria, conversar, conversarCampo } from './historia.js';
-import { criarUI, atualizarUI, teclasJanelas, fecharTudo } from './ui.js';
+import { criarUI, atualizarUI, teclasJanelas, fecharTudo, icone } from './ui.js';
 import * as T from './telas.js';
 import { menuTeste, criarCenaModelos, atualizarCenaModelos, expor } from './teste.js';
 import { criarVerme } from './modelos/verme.js';
@@ -26,6 +28,7 @@ let renderer, fpsReal = 60, quadros = 0, tFps = 0, fpsBaixo = 0, ultimo = 0, acu
 
 function semWebGL() { $('erro').style.display = 'flex'; }
 
+let pos;
 function aplicarCfg() {
   const c = G.cfg;
   const q = { baixo: 0.75, media: 1, alto: Math.min(1.5, devicePixelRatio) }[c.qualidade];
@@ -33,8 +36,9 @@ function aplicarCfg() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.domElement.style.filter = c.brilho === 100 && c.contraste === 100 ? '' : `brightness(${c.brilho}%) contrast(${c.contraste}%)`;
   renderer.shadowMap.enabled = c.sombras;
+  pos.ajustar(c, innerWidth, innerHeight);
   const luz = G.mundo?.luz;
-  if (luz) { const tam = c.qualidade === 'baixo' ? 1024 : 2048; if (luz.shadow.mapSize.x !== tam) { luz.shadow.mapSize.set(tam, tam); luz.shadow.map?.dispose(); luz.shadow.map = null; } }
+  if (luz) { const tam = { baixo: 1024, media: 2048, alto: 4096 }[c.qualidade]; if (luz.shadow.mapSize.x !== tam) { luz.shadow.mapSize.set(tam, tam); luz.shadow.map?.dispose(); luz.shadow.map = null; } }
   G.camera.aspect = innerWidth / innerHeight; G.camera.updateProjectionMatrix();
 }
 
@@ -155,7 +159,13 @@ function somDoQuadro() {
 }
 function desenhar() {
   if (G.modo === 'modelos') { const { cena, cam } = criarCenaModelos(); renderer.render(cena, cam); }
-  else renderer.render(G.scene, G.camera);
+  else desenharMundo(G.camera);
+}
+const _ator = new THREE.Vector3();
+function desenharMundo(camera) {
+  for (const a of G.actores) if (a.h?.lod && a.h.raiz.visible) a.h.lod(a.h.raiz.getWorldPosition(_ator).distanceTo(camera.position) < 20);
+  const h = G.horaVisual ?? G.s?.hora ?? 0.74;
+  pos.desenhar(G.scene, camera, G.cfg, { calor: clamp(1 - Math.abs(h - 0.52) / 0.18, 0, 1), t: G.t });
 }
 function quadro(agora) {
   requestAnimationFrame(quadro);
@@ -182,6 +192,7 @@ function iniciar() {
   carregarCfg();
   try { renderer = G.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
   catch { return semWebGL(); }
+  pos = criarPos(renderer);
   renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   $('jogo').append(renderer.domElement);
   const scene = (G.scene = new THREE.Scene());
@@ -200,9 +211,17 @@ function iniciar() {
   addEventListener('beforeunload', () => { if (G.modo === 'jogo' && G.s && !G.jogador.morto && !G.cena) gravarSave(); });
   addEventListener('pointerdown', () => iniciarSom(), { once: true });
   expor();
-  Object.assign(window.AV, { passo, avancar: (seg, dt = 1 / 30) => { G.manual = true; for (let t = 0; t < seg; t += dt) { passo(dt); atualizarUI(dt, 0); limparQuadro(); } desenhar(); }, soltarRelogio: () => { G.manual = false; }, desenhar, E, criarInimigo, derrubarSemDano, largar, chao, VILA, difAng, fogueiras, poeira });
+  Object.assign(window.AV, { passo, avancar: (seg, dt = 1 / 30) => { G.manual = true; for (let t = 0; t < seg; t += dt) { passo(dt); atualizarUI(dt, 0); limparQuadro(); } desenhar(); }, soltarRelogio: () => { G.manual = false; }, desenhar, render: () => desenharMundo(G.camera), icone, E, criarInimigo, derrubarSemDano, largar, chao, VILA, difAng, fogueiras, poeira });
   G.voltarMenu();
+  carregando();
   requestAnimationFrame(quadro);
+}
+// tela de carregamento com o progresso das texturas
+function carregando() {
+  const tela = $('carregando'), p = progressoTexturas();
+  $('carregaBarra').style.width = Math.round(Math.max(0.05, p) * 100) + '%';
+  $('carregaTexto').textContent = `Carregando texturas… ${Math.round(p * 100)}%`;
+  if (p >= 1) tela.remove(); else setTimeout(carregando, 60);
 }
 import { animar } from './animacao.js';
 function import_animar(J, dt) { animar(J.h, { vel: 0, vento: 0.2 }, dt); }

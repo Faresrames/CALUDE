@@ -36,6 +36,7 @@ export const CFG_PADRAO = {
   qualidade: 'media', escala: 100, fps: 60, verFps: false, brilho: 100, contraste: 100, distancia: 'normal', sombras: true,
   particulas: 'normais', pegadas: true, fov: 72, sens: 1, inverterY: false, balanco: true, tremor: 'normal',
   volGeral: 80, volMusica: 60, volEfeitos: 80, autoQualidade: true, dicas: true, legendas: true, tamLegenda: 'normal',
+  posBrilho: true, posOclusao: true, posCor: true, posCalor: true,
   correrAlterna: false, agacharAlterna: false, clarao: true, miraAssistida: false, teclas: { ...TECLAS_PADRAO },
 };
 const mem = {};

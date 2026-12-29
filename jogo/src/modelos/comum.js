@@ -1,12 +1,27 @@
 // Construção de peças: cada junta recebe uma única malha com cor por vértice (poucas chamadas de desenho).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { novoMat } from '../materiais.js';
 
+// pele: um pouco da própria cor volta como luz, imitando a luz que atravessa a pele
+function peleMat() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.065, 0.05);'); };
+  return m;
+}
 export const MAT = {
-  fosco: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }),
-  faceta: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, flatShading: true }),
-  metal: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.7 }),
-  pano: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }),
+  fosco: novoMat('adobe', { escala: 0.75, normal: 0.9 }, { roughness: 0.9 }),
+  faceta: novoMat('rocha', { escala: 0.9, normal: 1.2 }, { roughness: 0.95 }),
+  metal: novoMat('metal', { escala: 1.3, forca: 0.75, normal: 0.6 }, { roughness: 0.5, metalness: 0.75 }),
+  pano: novoMat('linho', { escala: 2.2, normal: 0.9 }, { roughness: 0.95, side: THREE.DoubleSide }),
+  lona: novoMat('lona', { escala: 3.2, normal: 0.8 }, { roughness: 0.9 }),
+  couro: novoMat('couro', { escala: 3, normal: 0.9 }, { roughness: 0.75 }),
+  madeira: novoMat('madeira', { escala: 0.9, normal: 1 }, { roughness: 0.85 }),
+  pele: peleMat(),
+  lente: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.9, emissive: 0x3a1c00 }),
+  couraca: novoMat('couraca', { escala: 0.95, normal: 1.6 }, { roughness: 0.82, side: THREE.DoubleSide }),
+  umida: novoMat('couro', { escala: 2.2, normal: 1.2 }, { roughness: 0.28, metalness: 0.15 }),
+  osso: novoMat('adobe', { escala: 3, normal: 0.6 }, { roughness: 0.42 }),
   brilho: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
 };
 const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
