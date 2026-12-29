@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Areia Viva</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #14100c; color: #f2e6d2; font: 15px/1.35 "Trebuchet MS", "Segoe UI", sans-serif; }
+#jogo canvas { position: fixed; inset: 0; display: block; }
+kbd { background: #f2e6d2; color: #14100c; border-radius: 3px; padding: 0 6px; font-weight: bold; }
+button { font: inherit; color: #f2e6d2; background: rgba(20,16,12,.82); border: 1px solid #8a6a45; border-radius: 6px; padding: 9px 18px; cursor: pointer; transition: transform .12s, background .2s; }
+button:hover:not(:disabled) { transform: scale(1.05); background: #3a2a1c; border-color: #ffb02e; }
+button.sel { border-color: #ffb02e; background: #4a3418; }
+button:disabled, button.cinza { opacity: .5; cursor: default; }
+input, select { font: inherit; background: #14100c; color: #f2e6d2; border: 1px solid #8a6a45; border-radius: 4px; padding: 3px 6px; }
+/* HUD */
+#hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px #000; z-index: 2; }
+#vinheta, #embaca, #dano { position: absolute; inset: 0; transition: opacity .25s; }
+#vinheta { opacity: 0; background: radial-gradient(ellipse, transparent 45%, rgba(30,70,150,.6)); }
+#embaca { backdrop-filter: blur(3px); mask-image: radial-gradient(ellipse, transparent 40%, #000 80%); -webkit-mask-image: radial-gradient(ellipse, transparent 40%, #000 80%); }
+#dano { opacity: 0; }
+#barras { position: absolute; left: 18px; bottom: 16px; }
+.lin { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.lin > span { width: 20px; text-align: center; }
+.barra { position: relative; width: 220px; height: 14px; background: rgba(20,16,12,.7); border: 1px solid #8a6a45; }
+.barra i, .barra u { position: absolute; left: 0; top: 0; bottom: 0; transition: width .2s; }
+.barra.agua i { background: #3e9bd6; } .barra.vida i { background: #c63a2e; } .barra u { background: #fff; opacity: .7; }
+.barra b { position: absolute; right: 5px; top: -3px; font-size: 12px; }
+.pulsa .barra.agua { animation: pulsa .8s infinite; }
+@keyframes pulsa { 50% { box-shadow: 0 0 10px 3px #3e9bd6; } }
+#gotas { margin: 5px 0 0 26px; letter-spacing: 3px; }
+#bolsa { position: absolute; right: 18px; bottom: 16px; text-align: right; font-size: 16px; }
+#baixo { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#vindo { order: -2; color: #ff5a3a; font-weight: bold; font-size: 22px; letter-spacing: 3px; animation: pisca .5s infinite; }
+#barulho { display: flex; align-items: center; gap: 8px; order: -1; }
+.med { width: 260px; height: 9px; background: rgba(20,16,12,.7); border: 1px solid #8a6a45; } .med i { display: block; height: 100%; }
+.pisca { animation: pisca .4s infinite; }
+@keyframes pisca { 50% { opacity: .35; } }
+#folego, #escudoB { width: 220px; height: 3px; transition: opacity .3s; } #folego i, #escudoB i { display: block; height: 100%; background: #fff; } #escudoB i { background: #ffb02e; }
+#hotbar { display: flex; gap: 6px; }
+.slot { position: relative; width: 56px; height: 56px; background: rgba(20,16,12,.7); border: 1px solid #8a6a45; transition: transform .12s; }
+.slot.sel { border: 3px solid #ffb02e; transform: translateY(-4px); }
+.slot img, .cel img { width: 44px; height: 44px; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); }
+.slot small, .cel small { position: absolute; left: 3px; top: 0; font-size: 11px; opacity: .8; }
+.slot em, .cel em { position: absolute; right: 3px; bottom: 0; font-style: normal; font-size: 12px; }
+#nomeItem { height: 18px; }
+#topo { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 460px; text-align: center; }
+#bussola { position: relative; height: 22px; background: linear-gradient(90deg, transparent, rgba(20,16,12,.65) 20%, rgba(20,16,12,.65) 80%, transparent); overflow: hidden; }
+#bussola b { position: absolute; transform: translateX(-50%); top: 1px; }
+#bussola .base { color: #ffb02e; } #bussola .aliado { color: #5fa84a; } #bussola .inimigo { color: #ff5a4a; } #bussola .ambar { color: #ffb02e; font-size: 10px; top: 5px; } #bussola .obj { color: #fff; font-size: 18px; animation: pulsa2 1s infinite; }
+@keyframes pulsa2 { 50% { transform: translateX(-50%) scale(1.45); } }
+#objetivo { margin-top: 4px; font-size: 14px; }
+#alvoVida { margin-top: 6px; } #alvoVida div { width: 200px; height: 7px; margin: 2px auto; background: #14100c; } #alvoVida i { display: block; height: 100%; background: #d63a2e; }
+#relogio { position: absolute; right: 16px; top: 10px; text-align: right; }
+#seta { position: absolute; transform: translate(-50%,-50%); text-align: center; color: #ffb02e; } #seta b { display: inline-block; font-size: 20px; } #seta span { display: block; font-size: 12px; }
+#mira { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2px; border-radius: 3px; background: #fff; box-shadow: 0 0 2px #000; }
+#prompt { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); background: rgba(20,16,12,.75); border: 1px solid #8a6a45; border-radius: 6px; padding: 6px 14px; text-align: center; white-space: nowrap; }
+#prompt div { height: 4px; margin-top: 4px; background: #3a2a1c; } #prompt i { display: block; height: 100%; background: #ffb02e; }
+#avisos { position: absolute; left: 50%; top: 20%; transform: translateX(-50%); text-align: center; }
+#avisos div { background: rgba(20,16,12,.8); border: 1px solid #8a6a45; border-radius: 6px; padding: 5px 14px; margin: 4px; animation: entra .25s; white-space: nowrap; } #avisos span { margin-right: 8px; color: #ffb02e; }
+@keyframes entra { from { opacity: 0; transform: translateY(-8px); } }
+#flutua { position: absolute; left: 56%; top: 46%; } #flutua div { position: absolute; color: #ffb02e; font-weight: bold; white-space: nowrap; animation: sobe 1.2s forwards; } @keyframes sobe { to { transform: translateY(-50px); opacity: 0; } }
+#dica { position: absolute; left: 18px; top: 40%; max-width: 250px; background: rgba(20,16,12,.85); border-left: 4px solid #ffb02e; padding: 10px; opacity: 0; transition: opacity .3s; } #dica.on { opacity: 1; }
+#legenda { position: absolute; left: 50%; bottom: 170px; transform: translateX(-50%); background: rgba(0,0,0,.7); padding: 2px 10px; opacity: 0; } #legenda.on { opacity: 1; } #legenda.pequena { font-size: 12px; } #legenda.grande { font-size: 22px; }
+#anel { position: absolute; display: none; } #anel i { position: absolute; transform: translate(-50%,-50%); border: 4px solid #fff; border-radius: 50%; opacity: .9; } #anel b { position: absolute; transform: translate(-50%,-50%); font-size: 18px; white-space: nowrap; }
+#anel.verde i { border-color: #6adf4a; box-shadow: 0 0 14px #6adf4a; } #anel.verde b { color: #8aff6a; }
+#equilibrio { position: absolute; left: 50%; top: 68%; transform: translateX(-50%); width: 280px; text-align: center; display: none; }
+#equilibrio .trilho { position: relative; height: 12px; background: linear-gradient(90deg,#d63a2e,#e8b93e 25%,#5fa84a 40%,#5fa84a 60%,#e8b93e 75%,#d63a2e); margin: 4px 0; } #equilibrio .trilho i { position: absolute; top: -4px; width: 4px; height: 20px; background: #fff; margin-left: -2px; }
+#equilibrio .sobe { height: 5px; background: #14100c; } #equilibrio .sobe i { display: block; height: 100%; background: #ffb02e; }
+#barrasInimigos div { position: absolute; width: 46px; height: 5px; margin-left: -23px; background: #14100c; } #barrasInimigos i { display: block; height: 100%; }
+#fala { position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%); display: none; gap: 14px; max-width: 640px; background: rgba(20,16,12,.88); border: 1px solid #8a6a45; border-radius: 8px; padding: 12px 18px 12px 12px; z-index: 3; pointer-events: none; }
+#fala.on { display: flex; } #fala p { font-size: 17px; } #fala b { color: #ffb02e; }
+.retrato { border-radius: 6px; flex: none; width: 76px; height: 76px; }
+/* janelas */
+#janela { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(10,7,5,.45); backdrop-filter: blur(2px); z-index: 4; }
+#janela.on { display: flex; } #janela.baixo { align-items: flex-end; padding-bottom: 40px; background: transparent; backdrop-filter: none; }
+.caixa { background: rgba(28,21,15,.95); border: 1px solid #8a6a45; border-radius: 10px; padding: 20px 26px; display: flex; flex-direction: column; gap: 10px; min-width: 340px; max-width: min(94vw, 560px); max-height: 92vh; overflow: auto; text-align: center; }
+.caixa.larga, #janela .caixa:has(.duas) { max-width: min(96vw, 1000px); }
+h2 { color: #ffb02e; font-size: 22px; } h4 { color: #f2c6a0; }
+.dialogo { display: flex; gap: 16px; background: rgba(28,21,15,.95); border: 1px solid #8a6a45; border-radius: 10px; padding: 18px; width: min(94vw, 760px); } .dialogo h3 { color: #ffb02e; } .dialogo p { font-size: 18px; margin: 6px 0 12px; } .ops { display: flex; flex-wrap: wrap; gap: 8px; }
+.duas { display: flex; gap: 14px; text-align: left; } .detalhe { width: 270px; display: flex; flex-direction: column; gap: 8px; }
+.lista { display: flex; flex-direction: column; gap: 4px; width: 320px; max-height: 56vh; overflow: auto; padding: 4px 8px; } .item { display: flex; align-items: center; gap: 10px; padding: 4px 10px; flex: none; } .item img { width: 30px; height: 30px; } .item span { flex: 1; text-align: left; } .item b { color: #ffb02e; } .item b.caro, .msg { color: #ff6a5a; }
+.topoLoja, .abas, .linha { display: flex; gap: 8px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.grande { width: 96px; height: 96px; align-self: center; }
+.progresso { height: 10px; background: #14100c; border: 1px solid #8a6a45; display: none; } .progresso.on { display: block; } .progresso i { display: block; height: 100%; background: #ffb02e; width: 0; animation: enche 2s linear forwards; } @keyframes enche { to { width: 100%; } }
+.grade { display: grid; grid-template-columns: repeat(6, 58px); gap: 4px; }
+.cel { position: relative; width: 58px; height: 58px; background: rgba(20,16,12,.8); border: 1px solid #5a4630; } .cel.cheia { cursor: pointer; } .cel.sel { border: 2px solid #ffb02e; }
+.barraInv { display: flex; gap: 4px; margin-top: 10px; padding-top: 8px; border-top: 1px solid #8a6a45; } .barraInv .cel { width: 44px; height: 44px; } .barraInv .cel img { width: 34px; height: 34px; }
+.tooltip { min-height: 62px; margin-top: 8px; font-size: 13px; max-width: 380px; }
+.figura { display: flex; gap: 10px; } .eq { display: flex; align-items: center; gap: 6px; font-size: 12px; } .eq img { width: 24px; height: 24px; } .detalhe ul { padding-left: 16px; font-size: 13px; }
+#mapaC { width: min(620px, 74vh, 62vw); height: auto; aspect-ratio: 1; border: 2px solid #8a6a45; } .rep div { height: 9px; background: #14100c; } .rep i { display: block; height: 100%; }
+.cartas { display: flex; gap: 10px; } .carta { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 120px; max-width: 230px; } .carta b { color: #ffb02e; font-size: 18px; }
+.fim h1 { color: #f2c6a0; font-size: 34px; } .stats { list-style: none; } #janela.derrota { background: rgba(60,8,4,.7); }
+/* telas */
+#tela { position: fixed; inset: 0; display: none; z-index: 5; } #tela.on { display: block; animation: aparece .45s; } @keyframes aparece { from { opacity: 0; } }
+#tela.painel { display: flex; align-items: center; justify-content: center; background: rgba(12,8,5,.55); backdrop-filter: blur(5px); }
+.titulo { position: absolute; left: 7vw; top: 11vh; text-shadow: 0 3px 18px rgba(40,14,4,.8); } .titulo h1 { font-size: clamp(48px, 8vw, 104px); letter-spacing: 8px; color: #f2c6a0; font-family: Georgia, serif; } .titulo p { font-size: 20px; }
+#tela nav { position: absolute; left: 7vw; top: 40vh; display: flex; flex-direction: column; gap: 10px; width: 230px; } #tela nav button { font-size: 19px; }
+button.modelos { position: absolute; left: 14px; bottom: 12px; font-size: 12px; padding: 4px 10px; opacity: .65; }
+.celular { display: none; position: absolute; right: 10px; top: 10px; max-width: 280px; background: #5a1e14; padding: 10px; border-radius: 6px; }
+@media (max-width: 899px), (max-height: 499px), (pointer: coarse) { .celular { display: block; } }
+.vazio { opacity: .5; } td { padding: 2px 10px; text-align: left; } table { margin: 0 auto; font-size: 14px; }
+.cfg { overflow: auto; max-height: 66vh; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: left; } fieldset { border: 1px solid #5a4630; border-radius: 6px; padding: 8px 12px; } legend { color: #ffb02e; padding: 0 6px; } .cfg label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 4px 0; font-size: 14px; } .cfg label button { padding: 2px 10px; }
+#tela.carregando { background: linear-gradient(#3a2a4a, #c86a3a 55%, #e8a860); }
+.silhueta { position: absolute; left: 0; right: 0; bottom: 0; height: 45vh; filter: blur(4px); }
+.carga { position: absolute; left: 50%; bottom: 9vh; transform: translateX(-50%); width: min(520px, 80vw); text-align: center; text-shadow: 0 1px 4px #000; } .carga .progresso i { animation: none; transition: width .25s; }
+/* cena */
+#cena { position: fixed; inset: 0; pointer-events: none; z-index: 3; display: none; } #cena.on { display: block; }
+#cena::before, #cena::after { content: ""; position: absolute; left: 0; right: 0; height: 10vh; background: #000; } #cena::before { top: 0; } #cena::after { bottom: 0; }
+#cena p { position: absolute; bottom: 12vh; left: 50%; transform: translateX(-50%); width: 80%; text-align: center; font-size: 21px; text-shadow: 0 2px 6px #000; }
+#cena span { position: absolute; right: 16px; bottom: 3vh; z-index: 1; font-size: 13px; } #cena span u { display: block; height: 3px; margin-top: 3px; } #cena span i { display: block; height: 3px; background: #ffb02e; }
+#tituloCena { position: fixed; left: 0; right: 0; top: 24vh; text-align: center; font: bold clamp(50px, 9vw, 120px) Georgia, serif; letter-spacing: 12px; color: #f2c6a0; text-shadow: 0 4px 24px #3a1404; opacity: 0; transition: opacity 1.5s; z-index: 3; pointer-events: none; } #tituloCena.on { opacity: 1; }
+#preto { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity .6s; pointer-events: none; z-index: 6; } #preto.on { opacity: 1; }
+#ajudaModelos { display: none; position: fixed; left: 12px; top: 10px; background: rgba(20,16,12,.85); padding: 8px 14px; border-radius: 6px; z-index: 3; }
+#erro { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 30px; text-align: center; font-size: 20px; z-index: 9; background: #14100c; }
+</style>
+</head>
+<body>
+<div id="jogo"></div>
+<div id="hud"></div>
+<div id="cena"><p></p><span>Segure Espaço para pular<u><i></i></u></span></div>
+<div id="tituloCena">AREIA VIVA</div>
+<div id="janela"></div>
+<div id="tela"></div>
+<div id="preto"></div>
+<div id="ajudaModelos">Arraste para girar · rodinha aproxima · WASD move (Shift rápido) · Esc volta ao menu</div>
+<div id="erro">Seu navegador não conseguiu iniciar o WebGL. Ative a aceleração de hardware ou use uma versão recente do Chrome, Edge ou Firefox.</div>
+<script>/*JOGO*/</script>
+</body>
+</html>
