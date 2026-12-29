@@ -1,0 +1,5 @@
+node_modules/
+venv/
+public/*.glb
+dist/
+*.log
