@@ -1,5 +1,6 @@
 // Renderizador, laço principal, menu vivo, início e carregamento de partida.
 import { progressoTexturas } from './materiais.js';
+import { progressoModelos } from './modelos/escaneados.js';
 import { criarPos } from './pos.js';
 import * as THREE from 'three';
 import { G, carregarCfg, salvarCfg, novoSave, gravarSave } from './estado.js';
@@ -220,7 +221,7 @@ function iniciar() {
 }
 // tela de carregamento com o progresso das texturas
 function carregando() {
-  const tela = $('carregando'), p = progressoTexturas();
+  const tela = $('carregando'), p = Math.min(progressoTexturas(), progressoModelos());
   $('carregaBarra').style.width = Math.round(Math.max(0.05, p) * 100) + '%';
   $('carregaTexto').textContent = `Carregando texturas… ${Math.round(p * 100)}%`;
   if (p >= 1) tela.remove(); else setTimeout(carregando, 60);

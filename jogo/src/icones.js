@@ -5,6 +5,7 @@ import { criarItemMao } from './modelos/personagens.js';
 import { criarTambor, criarColetora } from './modelos/objetos.js';
 import { criarArraia, criarCargueiro } from './modelos/naves.js';
 import { progressoTexturas } from './materiais.js';
+import { progressoModelos } from './modelos/escaneados.js';
 
 const grupo = (...filhos) => { const g = new THREE.Group(); g.add(...filhos); return g; };
 const girar = (o, x = 0, y = 0, z = 0) => { o.rotation.set(x, y, z); return grupo(o); };
@@ -17,10 +18,10 @@ const traje = (cor) => grupo(
   malha([p(caixa(0.14, 0.14, 0.04), cor, [0, 0.05, 0.135]), p(cil(0.012, 0.012, 0.36), 0x8a8a90, [0.08, 0.02, 0.135], [0, 0, 0.2])], MAT.metal));
 
 const MODELOS = {
-  lamina: () => girar(criarItemMao('lamina'), 0, Math.PI / 2, -0.75),
-  lamina2: () => girar(criarItemMao('lamina2'), 0, Math.PI / 2, -0.75),
+  lamina: () => girar(girar(criarItemMao('lamina'), 0, Math.PI / 2, 0), 0, 0, -0.75),
+  lamina2: () => girar(girar(criarItemMao('lamina2'), 0, Math.PI / 2, 0), 0, 0, -0.75),
   lanca: () => girar(criarItemMao('lanca'), 0, 0, -0.75),
-  cantil: () => cantil(false), cantilG: () => cantil(true),
+  cantil: () => girar(criarItemMao('cantil'), 0, -0.5, -0.25), cantilG: () => grupo(...[-0.09, 0.09].map((x, i) => { const g = girar(criarItemMao('cantil'), 0, -0.5 - i * 0.4, -0.15); g.position.x = x; return g; })),
   tambor: () => criarTambor(),
   cabo: () => girar(criarItemMao('cabo'), -0.3, Math.PI / 2 - 0.3, 0.6),
   cabo2: () => girar(criarItemMao('cabo2'), -0.3, Math.PI / 2 - 0.3, 0.6),
@@ -56,7 +57,7 @@ function montarEstudio() {
 const cache = {};
 export function icone(id) {
   if (cache[id]) return cache[id];
-  const prontas = progressoTexturas() >= 1;
+  const prontas = progressoTexturas() >= 1 && progressoModelos() >= 1;
   estudio ||= montarEstudio();
   const { renderer, cena, camera } = estudio;
   const obj = (MODELOS[id] || MODELOS.pecas)();

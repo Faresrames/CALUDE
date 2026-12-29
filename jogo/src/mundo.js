@@ -6,6 +6,7 @@ import { clamp, lerp, suave, ruido, rng, amortecer } from './util.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { focosDeLuz } from './modelos/objetos.js';
 import { geoRocha } from './modelos/objetos.js';
+import { escaneado } from './modelos/escaneados.js';
 import { revestir, TEX } from './materiais.js';
 import { MAT } from './modelos/comum.js';
 import { som } from './som.js';
@@ -372,8 +373,28 @@ function criarRochas(scene) {
     m.forEach((mat, k) => inst.setMatrixAt(k, mat));
     inst.castShadow = inst.receiveShadow = true; inst.computeBoundingSphere(); scene.add(inst);
   }
+  criarPedrasAoPe(scene, lista);
   const negra = new THREE.MeshStandardMaterial({ color: 0x3a3238, roughness: 1, flatShading: true });
   for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(variantes[i % 4], negra); const x = FORTE.x - 200 + i * 50, z = FORTE.z - 165 - (i % 3) * 25; m.scale.set(45, 70 + ((i * 37) % 50), 40); m.position.set(x, altura(x, z) - 8, z); scene.add(m); }
+}
+
+// blocos de rocha escaneados (foto real) caídos ao pé dos paredões
+function criarPedrasAoPe(scene, lista) {
+  const { geo, mat } = escaneado('pedras'), c = geo.boundingBox.getCenter(new THREE.Vector3()), t = geo.boundingBox.getSize(new THREE.Vector3());
+  const base = new THREE.Matrix4().makeTranslation(-c.x, -geo.boundingBox.min.y - t.y * 0.12, -c.z);
+  const regioes = new Map();
+  lista.forEach((o, i) => {
+    if (o.raio < 3) return;
+    const a = i * 2.4, x = o.x + Math.cos(a) * o.raio * 0.85, z = o.z + Math.sin(a) * o.raio * 0.85, k = Math.min(7, o.raio * 0.9) / Math.max(t.x, t.z);
+    const chave = `${Math.floor(x / 240)},${Math.floor(z / 240)}`;
+    if (!regioes.has(chave)) regioes.set(chave, []);
+    regioes.get(chave).push(new THREE.Matrix4().compose(_v.set(x, altura(x, z), z), _q.setFromAxisAngle(_y, -a), _s.setScalar(k)).multiply(base));
+  });
+  for (const m of regioes.values()) {
+    const inst = new THREE.InstancedMesh(geo, mat, m.length);
+    m.forEach((mm, k) => inst.setMatrixAt(k, mm));
+    inst.receiveShadow = true; inst.computeBoundingSphere(); scene.add(inst);
+  }
 }
 
 export function areaAberta() {

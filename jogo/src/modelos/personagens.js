@@ -6,11 +6,14 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import CORPO from '../assets/corpo.json';
 import corpoBin from '../assets/corpo.bin';
 import { clamp, lerp } from '../util.js';
+import { pecaDeMao } from './escaneados.js';
 
 // Objetos de mão: a empunhadura fica na origem.
 export function criarItemMao(tipo, faixa = 0xffb02e) {
   const g = new THREE.Group(); const f = [], m = [], b = [];
-  if (tipo === 'lamina' || tipo === 'lamina2' || tipo === 'curta') {
+  if (tipo === 'lamina' || tipo === 'lamina2') { g.add(pecaDeMao('adaga', 0.68, 0.23, Math.PI / 2)); return g; }
+  if (tipo === 'cantil') { g.add(pecaDeMao('cantil', 0.3, 0.5)); return g; }
+  if (tipo === 'curta') {
     // lâmina de um gume: perfil extrudado com chanfro (o fio brilha), sulco, guarda, cabo enrolado em couro e pomo
     const L = tipo === 'curta' ? 0.3 : 0.5, cor = tipo === 'lamina2' ? 0xe2e8ee : 0xc4c8ce;
     const s = new THREE.Shape();
@@ -41,8 +44,6 @@ export function criarItemMao(tipo, faixa = 0xffb02e) {
       for (let i = 0; i < 3; i++) { const a = i * 2.09; m.push(p(cone(0.02, 0.17, 4), 0xc9ced6, [x + Math.cos(a) * 0.06, 0.02 + Math.sin(a) * 0.06, 0.6], [Math.PI / 2 - Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4])); }
     }
     f.push(p(cil(0.11, 0.11, 0.09), 0x6b4f35, [tipo === 'cabo2' ? 0.17 : 0.11, 0, 0.05], [0, 0, Math.PI / 2]), p(caixa(0.04, 0.14, 0.06), 0x2e2e33, [0, -0.07, 0]));
-  } else if (tipo === 'cantil') {
-    f.push(p(cil(0.06, 0.06, 0.17), 0x6e7b7a), p(cil(0.025, 0.025, 0.05), 0x3a3a3c, [0, 0.11, 0]));
   } else if (tipo === 'tambor') {
     f.push(p(cil(0.14, 0.14, 0.1), 0x5e4230), p(cil(0.13, 0.13, 0.11), 0xd8c4a0));
   } else if (tipo === 'martelo') {
