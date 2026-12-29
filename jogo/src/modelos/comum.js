@@ -21,6 +21,7 @@ export const MAT = {
   lente: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.9, emissive: 0x3a1c00 }),
   couraca: novoMat('couraca', { escala: 0.95, normal: 1.6 }, { roughness: 0.82, side: THREE.DoubleSide }),
   umida: novoMat('couro', { escala: 2.2, normal: 1.2 }, { roughness: 0.28, metalness: 0.15 }),
+  carne: novoMat('couro', { escala: 2.6, normal: 2 }, { roughness: 0.56, metalness: 0.04 }),
   osso: novoMat('adobe', { escala: 3, normal: 0.6 }, { roughness: 0.42 }),
   brilho: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
 };
