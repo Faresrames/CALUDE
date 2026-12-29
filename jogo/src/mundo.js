@@ -435,15 +435,16 @@ export function atualizarMundo(dt, foco) {
   M.hemi.color.lerp(_cor.set(0x9fb2e8), noite * 0.8); M.hemi.groundColor.lerp(_cor.set(0x55608a), noite * 0.8);
   M.hemi.color.lerp(_cor.set(0x8fa6e0), (1 - noite) * 0.3); // sombras de dia puxam para o azul
   M.hemi.intensity = lerp(0.85, 1.9, noite) + (G.ambienteExtra || 0);
-  if (M.envHora === undefined || Math.abs(hora - M.envHora) > 0.015 || Math.abs(T.forca - M.envTemp) > 0.2) {
+  if (M.envHora === undefined || Math.abs(hora - M.envHora) > 0.03 || Math.abs(T.forca - M.envTemp) > 0.2) {
     M.envHora = hora; M.envTemp = T.forca;
     const antigo = M.env; M.env = M.pmrem.fromScene(M.cenaCeu, 0.02); G.scene.environment = M.env.texture; antigo?.dispose();
   }
+  if (cfg.qualidade === 'baixo') { G.scene.environment = null; M.hemi.intensity *= 1.45; } else G.scene.environment = M.env.texture;
   G.scene.environmentIntensity = lerp(0.58, 0.5, noite);
   // luz segue o jogador (sombras nítidas perto)
   const dirLuz = M.sol.y > -0.05 ? M.sol : _v.set(-M.sol.x, -M.sol.y, 0.35).normalize();
   M.luz.position.set(foco.x + dirLuz.x * 120, foco.y + Math.max(0.18, dirLuz.y) * 120, foco.z + dirLuz.z * 120);
-  M.luz.target.position.copy(foco); M.luz.castShadow = cfg.sombras;
+  M.luz.target.position.copy(foco); M.luz.castShadow = cfg.sombras && cfg.qualidade !== 'baixo';
   // neblina e distância
   const longe = { perto: 280, normal: 440, longe: 640 }[cfg.distancia] * (cfg.qualidade === 'baixo' ? 0.75 : 1);
   G.scene.fog.color.copy(ceu).lerp(M.ceuU.cTemp.value, T.forca);
@@ -465,7 +466,7 @@ export function atualizarMundo(dt, foco) {
   }
   perto4.sort((x, y) => x[0] - y[0]);
   M.lampadas.forEach((l, k) => {
-    l.visible = cfg.qualidade !== 'baixo' || k < 2;
+    l.visible = cfg.qualidade !== 'baixo';
     const q = perto4[k];
     if (!q) { l.intensity = 0; return; }
     l.position.set(q[1], q[2], q[3]); l.color.set(q[4].cor);

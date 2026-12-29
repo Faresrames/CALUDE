@@ -31,11 +31,11 @@ function semWebGL() { $('erro').style.display = 'flex'; }
 let pos;
 function aplicarCfg() {
   const c = G.cfg;
-  const q = { baixo: 0.75, media: 1, alto: Math.min(1.5, devicePixelRatio) }[c.qualidade];
+  const q = { baixo: 0.65, media: 1, alto: Math.min(1.5, devicePixelRatio) }[c.qualidade];
   renderer.setPixelRatio((c.escala / 100) * q);
   renderer.setSize(innerWidth, innerHeight);
   renderer.domElement.style.filter = c.brilho === 100 && c.contraste === 100 ? '' : `brightness(${c.brilho}%) contrast(${c.contraste}%)`;
-  renderer.shadowMap.enabled = c.sombras;
+  renderer.shadowMap.enabled = c.sombras && c.qualidade !== 'baixo';
   pos.ajustar(c, innerWidth, innerHeight);
   const luz = G.mundo?.luz;
   if (luz) { const tam = { baixo: 1024, media: 2048, alto: 4096 }[c.qualidade]; if (luz.shadow.mapSize.x !== tam) { luz.shadow.mapSize.set(tam, tam); luz.shadow.map?.dispose(); luz.shadow.map = null; } }
@@ -163,7 +163,7 @@ function desenhar() {
 }
 const _ator = new THREE.Vector3();
 function desenharMundo(camera) {
-  for (const a of G.actores) if (a.h?.lod && a.h.raiz.visible) a.h.lod(a.h.raiz.getWorldPosition(_ator).distanceTo(camera.position) < 20);
+  for (const a of G.actores) if (a.h?.lod && a.h.raiz.visible) a.h.lod(a.h.raiz.getWorldPosition(_ator).distanceTo(camera.position) < (G.cfg.qualidade === 'baixo' ? 7 : 20));
   const h = G.horaVisual ?? G.s?.hora ?? 0.74;
   pos.desenhar(G.scene, camera, G.cfg, { calor: clamp(1 - Math.abs(h - 0.52) / 0.18, 0, 1), t: G.t });
 }
@@ -177,7 +177,9 @@ function quadro(agora) {
   if (tFps >= 0.5) {
     fpsReal = Math.round(quadros / tFps); quadros = 0;
     // qualidade automática: abaixo de 45 FPS por 10 s, baixa um degrau
-    fpsBaixo = G.modo === 'jogo' && G.cfg.autoQualidade && G.cfg.fps >= 60 && fpsReal < 45 && !G.pausado ? fpsBaixo + tFps : 0;
+    fpsBaixo = (G.modo === 'jogo' || G.modo === 'menu') && G.cfg.autoQualidade && G.cfg.fps >= 60 && fpsReal < 45 && !G.pausado ? fpsBaixo + tFps : 0;
+    // travando de verdade (menos de 20 FPS por 3 s): vai direto para a qualidade baixa
+    if (fpsBaixo > 3 && fpsReal < 20 && G.cfg.qualidade !== 'baixo') { fpsBaixo = 0; G.cfg.qualidade = 'baixo'; aplicarCfg(); salvarCfg(); G.avisar('Qualidade baixa ligada para o jogo não travar', '⚙'); }
     if (fpsBaixo > 10) { fpsBaixo = 0; if (G.cfg.qualidade !== 'baixo') { G.cfg.qualidade = G.cfg.qualidade === 'alto' ? 'media' : 'baixo'; aplicarCfg(); salvarCfg(); G.avisar('Qualidade reduzida para manter o jogo fluido', '⚙'); } else if (G.cfg.escala > 50) { G.cfg.escala -= 25; aplicarCfg(); salvarCfg(); } }
     tFps = 0;
   }

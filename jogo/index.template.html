@@ -131,6 +131,18 @@ button.modelos { position: absolute; left: 14px; bottom: 12px; font-size: 12px; 
 <div id="preto"></div>
 <div id="ajudaModelos">Arraste para girar · rodinha aproxima · WASD move (Shift rápido) · Esc volta ao menu</div>
 <div id="erro">Seu navegador não conseguiu iniciar o WebGL. Ative a aceleração de hardware ou use uma versão recente do Chrome, Edge ou Firefox.</div>
+<script>
+(function () {
+  function mostrar(t) {
+    var d = document.getElementById('erroJogo');
+    if (!d) { d = document.createElement('div'); d.id = 'erroJogo'; d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:200;background:#5a1a10;color:#fff;font:12px monospace;padding:8px;white-space:pre-wrap;max-height:40%;overflow:auto'; document.body.appendChild(d); d.textContent = 'O jogo encontrou um erro. Tire uma foto desta faixa:\n'; }
+    if (d.textContent.length < 1500 && d.textContent.indexOf(t) < 0) d.textContent += t + '\n';
+  }
+  addEventListener('error', function (e) { mostrar((e.message || 'erro') + ' (' + e.lineno + ':' + e.colno + ')'); });
+  addEventListener('unhandledrejection', function (e) { mostrar(String(e.reason)); });
+  addEventListener('webglcontextlost', function () { mostrar('A placa de vídeo interrompeu o desenho (WebGL context lost).'); }, true);
+})();
+</script>
 <script>/*JOGO*/</script>
 </body>
 </html>
