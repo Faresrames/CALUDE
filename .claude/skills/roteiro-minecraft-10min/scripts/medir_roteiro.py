@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mede um roteiro de história com falas marcadas (NARRADOR:, NINO:, **BIANCA:** ...).
+"""Mede um roteiro de história com falas marcadas (NARRADOR:, MENINA:, **PAI:** ...).
 
 Uso: python3 medir_roteiro.py roteiro.md [--ppm 134] [--meta 10]
 Mostra fatos (palavras, duração, quem fala, repetição). Não dá nota: isso é do revisor.

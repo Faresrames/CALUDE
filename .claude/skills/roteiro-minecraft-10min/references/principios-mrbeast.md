@@ -35,6 +35,26 @@ Paráfrases do estudo de entrevistas. `[arquivo hora]` aponta para as transcriç
 - Maior nem sempre é melhor [12 1:31]; exagero demais parece falso [13 1:46].
 - Regras demais deixam tudo repetido [29 0:06].
 
+## Duração
+- O vídeo tem o tamanho que a história pede; se a retenção cai, está longo demais, e se pulam trechos, tem enchimento (Todd, do YouTube) [137 0:55].
+- Já houve vídeos de 1, 4, 8, 12 e 25 minutos com 100 milhões de visualizações [12 2:49]. Dez minutos é escolha, não obrigação: não estique.
+- Os 25 minutos ou mais que ele faz hoje são pensados para quem vê na TV [59 0:30].
+
+## Filmar a história
+- Comece uma cena importante em plano bem aberto, para dar tamanho (Sticks) [78 1:28]. A câmera segue a sensação: parada na calma, solta na fuga (Sticks) [78 1:32].
+- Lista de planos do começo ao fim, senão vira bagunça (Sticks) [71 0:08].
+- Se quem recebe a notícia não reage, alguém ao lado reage [77 0:24]. A reação preenche o vazio.
+- Dois minutos sem corte seguraram o público porque todos esperavam o resultado [10 0:27]. Espera boa vale mais que corte rápido.
+- Cena mais clara segura mais que cena escura [137 0:22].
+- No fim de uma gravação longa, o cansaço faz esquecer o final [137 0:48]. Grave o final com calma e prioridade (conselho meu, a partir disso).
+
+## Melhorar de um vídeo para o outro
+- Melhore uma coisa por vídeo [137 0:10]. Depois de postar, veja onde as pessoas saíram, anote e compare com os anteriores para não ser coincidência [137 0:22].
+- Quem gostou do último vídeo clica mais no próximo [08 0:11].
+- Mostre o trecho a gente de idades diferentes e pergunte se entendeu [06 0:26].
+- Peça crítica de quem tem coragem de dizer que está ruim [47 0:28]. Um amigo dele regravou três vezes até funcionar [61 0:28].
+- Ele diz que ver filmes o teria ajudado a contar histórias melhor [114 1:47], e recomenda estudar um filme da Pixar [13 0:06].
+
 ## Outros
 - "Mas" e "por isso" no lugar de "e depois"; cada repetição precisa de risco novo; narração é o último recurso (Sticks) [78 1:19–1:31].
 - História é mudança; dê 2+2 e deixe o público somar (Hayden e Jordan) [130].
