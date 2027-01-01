@@ -23,7 +23,7 @@ CLAUDE.md                  regras de trabalho que o Claude segue neste repositó
     references/            estrutura minuto a minuto, cenas e falas, princípios com fonte
     scripts/               medidor de roteiro (duração, quem fala, repetição)
   tribunal/                como os juízes votam
-.claude/agents/            os cinco juízes: MrBeast, canal, Minecraft, criança e história
+.claude/agents/            os sete juízes: clique, mercado, MrBeast, canal, Minecraft, criança e história
 referencias/FONTES.md      repositórios e páginas pesquisados, com licença
 privado/                   só no computador; o git ignora
 ```
