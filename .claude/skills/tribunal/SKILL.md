@@ -10,6 +10,7 @@ Quem escreve não vota. Cada juiz é um agente separado, definido em `.claude/ag
 ## Fases, nesta ordem
 1. **Ideias:** oito ou mais, no mesmo formato, **uma frase e uma imagem cada**, sem explicar a virada nem dizer qual é a preferida. Quem julga vê o que o público veria. A frase diz o que se ganha ou se perde: resumo vago derruba ideia boa.
    - `juiz-clique` recebe só títulos e capas, misturados com vídeos reais.
+     Com capa pronta, são duas provas: **pisca** (capa pequena, sem título, misturada com capas reais) e **feed** (tela com canal, visualizações e data reais). Uma capa nossa por tela, duas leituras de cada, em posições diferentes. Para comparar capas, use o mesmo título em todas. Dê nome neutro ao arquivo, para não denunciar qual é a nossa.
    - `juiz-mercado` traz números.
    - Os outros põem as ideias **em ordem, da melhor para a pior, sem empate**. A ordem vale mais que a nota: notas entre 7,5 e 8,5 para tudo não ajudam ninguém.
    - **Parada obrigatória: o dono escolhe.** Mostre as que passaram, em uma frase e uma capa. Não escreva roteiro de ideia que o dono não escolheu.
